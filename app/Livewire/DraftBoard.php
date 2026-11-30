@@ -308,8 +308,7 @@ class DraftBoard extends Component
         $teams = Team::query()
             ->where('league_type', $this->leagueType)
             ->withCount(['participants' => fn ($q) => $q->where('league_type', $this->leagueType)])
-            ->orderBy('sort_order')
-            ->orderBy('id')
+            ->orderBy('name')
             ->get();
 
         $teamsById = $teams->keyBy('id');

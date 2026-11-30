@@ -32,7 +32,6 @@ class TeamController extends Controller
     {
         return League::query()
             ->orderBy('sort_order')
-            ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
     }
@@ -398,8 +397,7 @@ class TeamController extends Controller
             ->withCount(['participants' => function ($query) use ($activeLeagueType) {
                 $query->where('league_type', $activeLeagueType);
             }])
-            ->orderBy('sort_order')
-            ->orderBy('id')
+            ->orderBy('name')
             ->get();
 
         $activeRound = DraftRound::query()
