@@ -11,6 +11,7 @@
     window.__REVERB_KEY__ = "{{ config('broadcasting.connections.reverb.key') }}";
 </script>
 <title>PTPL 2026 - Live Draft Screen</title>
+@include('partials.head-favicon')
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

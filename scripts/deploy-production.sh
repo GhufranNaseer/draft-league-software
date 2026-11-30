@@ -264,7 +264,7 @@ log_success "Local Nginx returned HTTP $HTTP_STATUS on $LOCAL_NGINX_URL."
 
 # Test Host Nginx over HTTPS (ignoring self-signed/IP cert warning for health check only)
 HOST_HTTP_STATUS=$(curl -k -s -o /dev/null -w "%{http_code}" "$HOST_HTTPS_URL" || true)
-if [ "$HOST_HTTP_STATUS" != "200" ] && [ "$HOST_HTTP_STATUS" != "302" ]; then
+if [ "$HOST_HTTP_STATUS" != "200" ] && [ "$HOST_HTTP_STATUS" != "301" ] && [ "$HOST_HTTP_STATUS" != "302" ]; then
     log_warn "Host HTTPS check returned HTTP $HOST_HTTP_STATUS on $HOST_HTTPS_URL."
 else
     log_success "Host HTTPS endpoint verified: HTTP $HOST_HTTP_STATUS."
