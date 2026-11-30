@@ -127,6 +127,16 @@ find "$BACKUP_BASE_DIR" -maxdepth 1 -name "db_pre_deploy_*.sql" -type f | sort -
 # ------------------------------------------------------------------------------
 # 3. Source Code Synchronization
 # ------------------------------------------------------------------------------
+# Ensure .git directory and objects have write permissions for current deploy user
+if [ -d ".git" ]; then
+    if command -v sudo &>/dev/null && sudo -n true 2>/dev/null; then
+        sudo chown -R "$(id -u):$(id -g)" .git 2>/dev/null || true
+        sudo chmod -R u+rwX,g+rwX .git 2>/dev/null || true
+    else
+        chmod -R u+rwX,g+rwX .git 2>/dev/null || true
+    fi
+fi
+
 log_info "Fetching latest commits from origin..."
 git fetch origin main
 

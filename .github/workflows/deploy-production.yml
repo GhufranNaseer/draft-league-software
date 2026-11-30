@@ -111,7 +111,7 @@ jobs:
             $VPS_USER@$VPS_HOST:/var/www/drafting_v2/scripts/
 
           ssh -i ~/.ssh/deploy_key -p $VPS_PORT -o StrictHostKeyChecking=yes \
-            $VPS_USER@$VPS_HOST "chmod +x /var/www/drafting_v2/scripts/*.sh"
+            $VPS_USER@$VPS_HOST "chmod +x /var/www/drafting_v2/scripts/*.sh; sudo chown -R \$(id -u):\$(id -g) /var/www/drafting_v2/.git 2>/dev/null || chmod -R u+rwX /var/www/drafting_v2/.git 2>/dev/null || true"
 
       - name: Execute Production Deployment Script
         env:
