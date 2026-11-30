@@ -67,9 +67,9 @@
                     <thead>
                         <tr>
                             <th>Photo</th>
-                            <th>Player</th>
-                            <th>Email</th>
-                            <th>Skill Category</th>
+                            <th>Nickname</th>
+                            <th>Full Name</th>
+                            <th>Category</th>
                             <th class="text-end">Action</th>
                         </tr>
                     </thead>
@@ -88,20 +88,12 @@
                                         <span class="badge text-bg-secondary">No Photo</span>
                                     @endif
                                 </td>
+                                <td><strong>{{ $player->nick_name ?: '-' }}</strong></td>
                                 <td>{{ $player->full_name }}</td>
-                                <td>{{ $player->email }}</td>
                                 <td>
-                                    @php $playerSkills = collect($player->skill_categories ?? [])->filter()->values()->all(); @endphp
-                                    <div><strong>{{ $player->category?->name ?: 'Uncategorized' }}</strong></div>
-                                    @if(count($playerSkills))
-                                        <div class="d-flex flex-wrap gap-1 mt-1">
-                                             @foreach($playerSkills as $skill)
-                                                <span class="badge text-bg-light border">{{ $skill }}</span>
-                                            @endforeach
-                                        </div>
-                                    @else
-                                        <small class="text-muted">No specific skills</small>
-                                    @endif
+                                    <span class="badge text-bg-info text-dark">
+                                        {{ $player->category?->name ?: 'Uncategorized' }}
+                                    </span>
                                 </td>
                                 <td class="text-end">
                                     @if($activeRound->is_paused)
@@ -142,61 +134,5 @@
         @endif
     @else
         <p class="text-muted mb-0">No active draft round right now.</p>
-    @endif
-
-    @if($draftActivity->count() > 0)
-        <hr class="my-4">
-        <h5 class="mb-3">Recent Draft Activity</h5>
-        <div class="table-responsive">
-            <table class="table table-striped align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>Time</th>
-                        <th>Round</th>
-                        <th>Pick #</th>
-                        <th>Team</th>
-                        <th>Player</th>
-                        <th>Image</th>
-                        <th>Skill Category</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($draftActivity as $activity)
-                        <tr>
-                            <td>{{ optional($activity->picked_at)->format('M d, Y H:i') ?: '-' }}</td>
-                            <td>#{{ $activity->round_number }}</td>
-                            <td>{{ $activity->pick_number }}</td>
-                            <td>{{ $activity->team?->name ?: 'N/A' }}</td>
-                            <td>{{ $activity->participant?->full_name ?: 'N/A' }}</td>
-                            <td>
-                                @if($activity->participant?->passport_picture)
-                                    <img src="{{ asset('storage/' . ltrim($activity->participant->passport_picture, '/')) }}" alt="Player Image" class="img-thumbnail" style="max-width: 100px; max-height: 100px;">
-                                @else
-                                    <div class="bg-secondary text-white d-flex align-items-center justify-content-center rounded" style="width: 50px; height: 50px;">
-                                        <i class="bi bi-person" style="font-size: 1rem;"></i>
-                                    </div>
-                                @endif
-                            </td>
-                            <td>
-                                @php
-                                    $activityMainCategory = $activity->round?->category?->name ?: ($activity->participant?->category?->name ?: 'Uncategorized');
-                                    $activitySkills = collect($activity->participant?->skill_categories ?? [])->filter()->values()->all();
-                                @endphp
-                                <div><strong>{{ $activityMainCategory }}</strong></div>
-                                @if(count($activitySkills))
-                                    <div class="d-flex flex-wrap gap-1 mt-1">
-                                        @foreach($activitySkills as $skill)
-                                            <span class="badge text-bg-light border">{{ $skill }}</span>
-                                        @endforeach
-                                    </div>
-                                @else
-                                    <small class="text-muted">No specific skills</small>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
     @endif
 </div>

@@ -251,12 +251,12 @@ class ClearAllRoundsCounterResetTest extends TestCase
         $this->assertNotNull($pick);
         $this->assertEquals(1, $pick->round_number);
 
-        // Verify Team Dashboard Draft Activity table displays Round #1
+        // Verify Team Dashboard displays newly drafted player
         $teamUser = User::where('email', $teamA->email)->first();
         $teamDashboard = $this->actingAs($teamUser)->get(route('team.dashboard'));
         $teamDashboard->assertStatus(200);
-        $teamDashboard->assertSee('#1');
-        $teamDashboard->assertDontSee('#29');
+        $teamDashboard->assertSee('Shaheen Afridi');
+        $teamDashboard->assertSee('Eagle');
     }
 
     public function test_another_league_rounds_and_counter_remain_intact_when_one_league_is_cleared(): void

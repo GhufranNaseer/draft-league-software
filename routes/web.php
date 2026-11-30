@@ -25,6 +25,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 // Team and player self-service routes
 Route::middleware('auth')->group(function () {
     Route::get('/team/dashboard', [TeamController::class, 'teamDashboard'])->name('team.dashboard');
+    Route::get('/team/draft/check-turn', [TeamController::class, 'checkTurn'])->name('team.draft.check-turn');
     Route::post('/team/draft/rounds/{round}/pick/{participant}', [TeamController::class, 'pickInRound'])->name('team.draft.round.pick');
     Route::post('/team/draft/rounds/{round}/tick', [TeamController::class, 'tickRound'])->name('team.draft.round.tick');
     Route::get('/activities', [TeamController::class, 'activities'])->middleware('activities.scope')->name('activities.index');

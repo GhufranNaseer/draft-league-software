@@ -283,14 +283,14 @@ class TicketRequirementsTest extends TestCase
             'picked_at' => Carbon::now(),
         ]);
 
-        // Render Livewire component
-        $component = Livewire::actingAs($teamUser)
-            ->test(TeamDraftDashboard::class, ['teamId' => $team->id]);
+        // Render Team Dashboard view
+        $response = $this->actingAs($teamUser)->get(route('team.dashboard'));
+        $response->assertStatus(200);
 
         // CNIC image path must NOT appear in the rendered HTML
-        $component->assertDontSee('ids/cnic_card_secret.jpg');
+        $response->assertDontSee('ids/cnic_card_secret.jpg');
         // Placeholder person icon should be rendered
-        $component->assertSee('bi-person');
+        $response->assertSee('bi-person');
 
         // Player 2 has a valid passport picture
         $playerWithPassport = Participant::query()->create([
@@ -322,12 +322,12 @@ class TicketRequirementsTest extends TestCase
             'picked_at' => Carbon::now(),
         ]);
 
-        $componentAfter = Livewire::actingAs($teamUser)
-            ->test(TeamDraftDashboard::class, ['teamId' => $team->id]);
+        $responseAfter = $this->actingAs($teamUser)->get(route('team.dashboard'));
+        $responseAfter->assertStatus(200);
 
         // Bilal's passport picture must be rendered, but NOT his CNIC
-        $componentAfter->assertSee('passports/bilal_passport.jpg');
-        $componentAfter->assertDontSee('ids/bilal_cnic.jpg');
+        $responseAfter->assertSee('passports/bilal_passport.jpg');
+        $responseAfter->assertDontSee('ids/bilal_cnic.jpg');
     }
 
     public function test_participant_registration_accepts_7_by_9_aspect_ratio_photo(): void

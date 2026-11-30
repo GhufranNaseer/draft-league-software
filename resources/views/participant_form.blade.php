@@ -11,6 +11,53 @@
     <link rel="stylesheet" href="{{ asset('assets/css/cropper.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/participant-form.css') }}?v={{ file_exists(public_path('assets/css/participant-form.css')) ? filemtime(public_path('assets/css/participant-form.css')) : '2' }}">
     <link rel="stylesheet" href="{{ asset('assets/css/navbar.css') }}">
+    <style>
+        .field-pair {
+            display: grid;
+            grid-template-columns: 1fr 0fr;
+            column-gap: 0;
+            transition: grid-template-columns 0.3s ease, column-gap 0.3s ease;
+            margin-bottom: 1rem;
+        }
+        .field-pair.open {
+            grid-template-columns: 1fr 1fr;
+            column-gap: 16px;
+        }
+        .field-pair .field-col {
+            min-width: 0;
+        }
+        .field-pair .second-field {
+            min-width: 0;
+            overflow: hidden;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+        .field-pair.open .second-field {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+        @media (max-width: 767.98px) {
+            .field-pair {
+                display: block;
+                margin-bottom: 1rem;
+            }
+            .field-pair .second-field {
+                display: none;
+                margin-top: 1rem;
+                opacity: 0;
+                visibility: hidden;
+            }
+            .field-pair.open .second-field {
+                display: block;
+                opacity: 1;
+                visibility: visible;
+                pointer-events: auto;
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -62,34 +109,53 @@
                     </div>
 
 
-                    <div class="section-title required">SKILL CATEGORY</div>
-                    <br />
-                    <div class="checkbox-group mb-3" id="skillsContainer">
-                        @php
-                        $skills = [
-                        'Right Hand Batsman','Left Hand Batsman','Right-Arm Fast','Left-Arm Fast',
-                        'All Rounder','Right Arm Leg Spin','Left Arm Spinner','Off Spinner','Wicket Keeper'
-                        ];
-                        @endphp
-
-                        @foreach($skills as $i => $s)
-                        <div class="checkbox-item">
-                            <input type="checkbox" id="skill_{{ $i }}" name="skill_categories[]" value="{{ $s }}">
-                            <label for="skill_{{ $i }}">{{ $s }}</label>
+                    <div class="section-title required">PLAYER CATEGORY & STYLE</div>
+                    <div class="field-pair mt-2" id="categoryPair">
+                        <div class="field-col">
+                            <label class="form-label required" for="player_category">PLAYER CATEGORY</label>
+                            <select class="form-select" id="player_category" name="player_category" required>
+                                <option value="">Select Category</option>
+                                <option value="Batsman">Batsman</option>
+                                <option value="Bowler">Bowler</option>
+                                <option value="All-Rounder">All-Rounder</option>
+                                <option value="Wicketkeeper">Wicketkeeper</option>
+                            </select>
                         </div>
-                        @endforeach
+                        <div class="field-col second-field" id="playerStyleCol">
+                            <label class="form-label required" for="player_style">PLAYER STYLE</label>
+                            <select class="form-select" id="player_style" name="player_style" disabled>
+                                <option value="">Select Style</option>
+                            </select>
+                        </div>
                     </div>
 
-                    <span class="text-danger d-none" id="skillsError">Please select at least one skill.</span>
+                    <div class="section-title required">PERFORMANCE & PREVIOUS PARTICIPATION</div>
+                    <div class="field-pair mt-2" id="editionPair">
+                        <div class="field-col">
+                            <label class="form-label required" for="previous_edition">PREVIOUS EDITION</label>
+                            <select class="form-select" id="previous_edition" name="previous_edition" required>
+                                <option value="">Select Previous Edition</option>
+                                <option value="None">None (Fresh / Never Participated)</option>
+                                <option value="KTPL Season 1">KTPL Season 1</option>
+                                <option value="KTPL Season 2">KTPL Season 2</option>
+                                <option value="KTPL Season 3">KTPL Season 3</option>
+                                <option value="KTPL Season 4">KTPL Season 4</option>
+                                <option value="PTPL Season 1">PTPL Season 1</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="field-col second-field" id="otherEditionCol">
+                            <label class="form-label required" for="other_edition_details">SPECIFY OTHER EDITION</label>
+                            <input class="form-control" id="other_edition_details" name="other_edition_details" placeholder="Enter tournament or edition name" disabled>
+                        </div>
+                    </div>
 
                     <div class="mb-3">
-                        <label class="form-label required" for="performance"
-                            title="Enter your cricket performance details including batting style (right/left-hand), bowling type (pace/spin), and primary role in the team (batsman, bowler, all-rounder, wicketkeeper).
-You may also mention previous tournament participation, notable achievements, match statistics, or any awards received.">PERFORMANCE</label>
+                        <label class="form-label" for="performance"
+                            title="Enter your cricket performance details, achievements, match statistics, or any awards received.">PERFORMANCE DETAILS / ACHIEVEMENTS (OPTIONAL)</label>
                         <textarea class="form-control" id="performance" name="performance"
                             style="field-sizing: content;"
-                            title="Enter your cricket performance details including batting style (right/left-hand), bowling type (pace/spin), and primary role in the team (batsman, bowler, all-rounder, wicketkeeper).
-You may also mention previous tournament participation, notable achievements, match statistics, or any awards received."></textarea>
+                            placeholder="Enter stats, past tournament participation, awards, or achievements..."></textarea>
                     </div>
 
                     <div class="row">
@@ -106,7 +172,7 @@ You may also mention previous tournament participation, notable achievements, ma
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label required" for="mobile">MOBILE</label>
-                            <input class="form-control" id="mobile" name="mobile" required placeholder="+1234567890">
+                            <input type="tel" class="form-control" id="mobile" name="mobile" required placeholder="+92 312 9300880" maxlength="15" autocomplete="tel">
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label required" for="email">EMAIL</label>
@@ -116,8 +182,8 @@ You may also mention previous tournament participation, notable achievements, ma
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label required" for="emergency_contact">Emergency Contact</label>
-                            <input class="form-control" id="emergency_contact" name="emergency_contact" required
-                                placeholder="+1234567890">
+                            <input type="tel" class="form-control" id="emergency_contact" name="emergency_contact" required
+                                placeholder="+92 312 9300880" maxlength="15" autocomplete="tel">
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label required" for="shirt_number">SHIRT NUMBER</label>
@@ -152,7 +218,7 @@ You may also mention previous tournament participation, notable achievements, ma
 
                         <div class="col-md-6 mb-3">
                             <label class="form-label required" for="nationality">NATIONALITY</label>
-                            <select class="form-select" id="nationality" name="nationality" required>
+                            <select class="form-select" id="nationality" name="nationality" required style="pointer-events: none; background-color: #e9ecef;" tabindex="-1" aria-readonly="true">
                                 <option value="">Select Nationality</option>
                                 @php
                                 $nationalities =
@@ -178,14 +244,14 @@ You may also mention previous tournament participation, notable achievements, ma
                                 sort($nationalities);
                                 @endphp
                                 @foreach($nationalities as $nation)
-                                <option value="{{ $nation }}">{{ $nation }}</option>
+                                <option value="{{ $nation }}" {{ $nation === 'Pakistan' ? 'selected' : '' }}>{{ $nation }}</option>
                                 @endforeach
                             </select>
+                            <small class="text-muted" style="font-size: 11px;">Fixed to Pakistan for this edition.</small>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label required" for="identity" id="identityLabel">CNIC (9-14
-                                alphanumeric)</label>
-                            <input class="form-control" id="identity" name="identity" pattern="^[A-Za-z0-9]{9,14}$"
+                            <label class="form-label required" for="identity" id="identityLabel">CNIC (42101-2324533-7)</label>
+                            <input class="form-control" id="identity" name="identity" placeholder="42101-2324533-7" maxlength="15"
                                 required>
                         </div>
                     </div>
@@ -550,7 +616,7 @@ You may also mention previous tournament participation, notable achievements, ma
                 const val = nationalitySelect.value || '';
                 const show = val !== '' && val !== 'Pakistan';
                 travelBlock.style.display = show ? '' : 'none';
-                identityLabel.textContent = show ? 'Passport Number' : 'CNIC/ID CARD';
+                identityLabel.textContent = show ? 'Passport Number' : 'CNIC (42101-2324533-7)';
                 identityPicture.textContent = show ? 'Passport Picture' : 'CNIC/ID CARD';
                 // enable/disable contained controls to avoid browser validation on hidden fields
                 const controls = travelBlock.querySelectorAll('input, select, textarea');
@@ -561,34 +627,194 @@ You may also mention previous tournament participation, notable achievements, ma
             nationalitySelect.addEventListener('change', toggleRelevantFields);
             toggleRelevantFields();
 
-            // Form submit
-            document.getElementById('registrationForm').addEventListener('submit', function(e) {
-                e.preventDefault();
-                const checkboxes = document.querySelectorAll('input[name="skill_categories[]"]');
-                const error = document.getElementById("skillsError");
-                let checked = false;
+            // Player Category & Style Dynamic Dropdown
+            const categoryStyles = {
+                'Batsman': [
+                    'Right-Handed Batsman',
+                    'Left-Handed Batsman'
+                ],
+                'Bowler': [
+                    'Right-Arm Fast',
+                    'Left-Arm Fast',
+                    'Right-Arm Leg Spin',
+                    'Left-Arm Spinner',
+                    'Off Spinner'
+                ],
+                'All-Rounder': [
+                    'Right-Hand Batsman / Fast Bowler',
+                    'Right-Hand Batsman / Spin Bowler',
+                    'Left-Hand Batsman / Fast Bowler',
+                    'Left-Hand Batsman / Spin Bowler',
+                    'All Rounder'
+                ],
+                'Wicketkeeper': [
+                    'Wicketkeeper Batsman (Right-Hand)',
+                    'Wicketkeeper Batsman (Left-Hand)',
+                    'Wicketkeeper'
+                ]
+            };
 
-                checkboxes.forEach(cb => {
-                    if (cb.checked) {
-                        checked = true;
+            const categoryPair = document.getElementById('categoryPair');
+            const playerCategorySelect = document.getElementById('player_category');
+            const playerStyleSelect = document.getElementById('player_style');
+
+            playerCategorySelect.addEventListener('change', function() {
+                const category = this.value;
+                playerStyleSelect.innerHTML = '<option value="">Select Style</option>';
+                if (category && categoryStyles[category]) {
+                    categoryStyles[category].forEach(style => {
+                        const opt = document.createElement('option');
+                        opt.value = style;
+                        opt.textContent = style;
+                        playerStyleSelect.appendChild(opt);
+                    });
+                    categoryPair.classList.add('open');
+                    playerStyleSelect.disabled = false;
+                    playerStyleSelect.required = true;
+                } else {
+                    categoryPair.classList.remove('open');
+                    playerStyleSelect.disabled = true;
+                    playerStyleSelect.required = false;
+                    playerStyleSelect.value = '';
+                }
+            });
+
+            // Previous Edition & Other field toggle
+            const editionPair = document.getElementById('editionPair');
+            const previousEditionSelect = document.getElementById('previous_edition');
+            const otherEditionInput = document.getElementById('other_edition_details');
+
+            previousEditionSelect.addEventListener('change', function() {
+                if (this.value === 'Other') {
+                    editionPair.classList.add('open');
+                    otherEditionInput.disabled = false;
+                    otherEditionInput.required = true;
+                } else {
+                    editionPair.classList.remove('open');
+                    otherEditionInput.disabled = true;
+                    otherEditionInput.required = false;
+                    otherEditionInput.value = '';
+                }
+            });
+
+            // Restrict non-numeric inputs and format Phone (+92 312 9300880)
+            function attachPhoneMask(input) {
+                input.addEventListener('keydown', function(e) {
+                    if (['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key) ||
+                        (e.ctrlKey || e.metaKey)) {
+                        return;
+                    }
+                    if (!/^[0-9]$/.test(e.key)) {
+                        e.preventDefault();
                     }
                 });
 
-                if (!checked) {
-                    e.preventDefault();
-                    error.classList.remove("d-none");
-                } else {
-                    error.classList.add("d-none");
-                }
-                const selectedSkills = document.querySelectorAll('input[name="skill_categories[]"]:checked');
-                if (selectedSkills.length === 0) {
-                    showError('Please select at least one skill category');
+                input.addEventListener('input', function() {
+                    let digits = this.value.replace(/\D/g, '');
+                    if (digits.startsWith('92')) {
+                        digits = digits.substring(2);
+                    } else if (digits.startsWith('0')) {
+                        digits = digits.substring(1);
+                    }
+                    if (digits.length > 10) {
+                        digits = digits.substring(0, 10);
+                    }
+                    if (digits.length === 0) {
+                        this.value = '';
+                        return;
+                    }
+                    let formatted = '+92 ';
+                    if (digits.length <= 3) {
+                        formatted += digits;
+                    } else {
+                        formatted += digits.substring(0, 3) + ' ' + digits.substring(3);
+                    }
+                    this.value = formatted;
+                });
+
+                input.addEventListener('blur', function() {
+                    if (this.value === '+92 ' || this.value === '+92') {
+                        this.value = '';
+                    }
+                });
+            }
+
+            const mobileInput = document.getElementById('mobile');
+            const emergencyInput = document.getElementById('emergency_contact');
+            if (mobileInput) attachPhoneMask(mobileInput);
+            if (emergencyInput) attachPhoneMask(emergencyInput);
+
+            // Restrict non-numeric inputs and format CNIC (42101-2324533-7)
+            const cnicInput = document.getElementById('identity');
+            if (cnicInput) {
+                cnicInput.addEventListener('keydown', function(e) {
+                    if (['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key) ||
+                        (e.ctrlKey || e.metaKey)) {
+                        return;
+                    }
+                    if (!/^[0-9]$/.test(e.key)) {
+                        e.preventDefault();
+                    }
+                });
+
+                cnicInput.addEventListener('input', function() {
+                    let digits = this.value.replace(/\D/g, '');
+                    if (digits.length > 13) {
+                        digits = digits.substring(0, 13);
+                    }
+                    if (digits.length === 0) {
+                        this.value = '';
+                        return;
+                    }
+                    let formatted = '';
+                    if (digits.length <= 5) {
+                        formatted = digits;
+                    } else if (digits.length <= 12) {
+                        formatted = digits.substring(0, 5) + '-' + digits.substring(5);
+                    } else {
+                        formatted = digits.substring(0, 5) + '-' + digits.substring(5, 12) + '-' + digits.substring(12);
+                    }
+                    this.value = formatted;
+                });
+            }
+
+            // Form submit
+            document.getElementById('registrationForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                if (!playerCategorySelect.value) {
+                    showError('Please select a player category.');
                     return;
                 }
+                if (!playerStyleSelect.disabled && !playerStyleSelect.value) {
+                    showError('Please select a player style.');
+                    return;
+                }
+
+                // Check CNIC length/format
+                const cnicVal = cnicInput ? cnicInput.value.trim() : '';
+                if (!/^\d{5}-\d{7}-\d{1}$/.test(cnicVal)) {
+                    showError('Please enter a valid 13-digit CNIC in the format 42101-2324533-7');
+                    return;
+                }
+
+                // Check Mobile format
+                const mobileVal = mobileInput ? mobileInput.value.trim() : '';
+                if (!/^\+92\s?3\d{2}\s?\d{7}$/.test(mobileVal)) {
+                    showError('Please enter a valid Pakistani mobile number in the format +92 312 9300880');
+                    return;
+                }
+
                 const spinner = document.getElementById('spinner');
                 spinner.classList.add('show');
                 const fd = new FormData(this);
-                // Ensure skill_categories[] values are present
+
+                // Ensure skill_categories[] array contains both category and style
+                fd.append('skill_categories[]', playerCategorySelect.value);
+                if (!playerStyleSelect.disabled && playerStyleSelect.value) {
+                    fd.append('skill_categories[]', playerStyleSelect.value);
+                }
+
                 fetch('{{ route("form.submit") }}', {
                         method: 'POST',
                         body: fd,
@@ -607,7 +833,17 @@ You may also mention previous tournament participation, notable achievements, ma
                             document.getElementById('successMessage').style.display = 'block';
                             setTimeout(() => location.reload(), 3000);
                         } else {
-                            showError(data.errors || 'Submission failed');
+                            if (data.errors) {
+                                let msg = '';
+                                if (typeof data.errors === 'object') {
+                                    msg = Object.values(data.errors).flat().join('<br>');
+                                } else {
+                                    msg = data.errors;
+                                }
+                                showError(msg);
+                            } else {
+                                showError(data.message || 'Submission failed');
+                            }
                         }
                     }).catch(err => {
                         spinner.classList.remove('show');
@@ -617,7 +853,7 @@ You may also mention previous tournament participation, notable achievements, ma
 
             function showError(msg) {
                 const e = document.getElementById('errorAlert');
-                e.textContent = msg;
+                e.innerHTML = msg;
                 e.style.display = 'block';
                 window.scrollTo({
                     top: 0,

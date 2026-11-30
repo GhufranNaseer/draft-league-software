@@ -144,7 +144,7 @@
                             <select name="category_id" class="form-select" required>
                                 <option value="">Select category</option>
                                 @foreach($categories as $category)
-                                    <option value="{{ $category->id }}">{{ $category->name }}</option>
+                                    <option value="{{ $category->id }}">{{ $category->composition }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -152,15 +152,14 @@
                             <label class="form-label">Allow Also From (Higher)</label>
                             <select name="higher_category_ids[]" class="form-select" multiple>
                                 @foreach($categories as $category)
-                                    <option value="{{ $category->id }}">{{ $category->name }}</option>
+                                    <option value="{{ $category->id }}">{{ $category->composition }}</option>
                                 @endforeach
                             </select>
                             <div class="form-text">Optional. Hold Ctrl/Cmd to select multiple.</div>
                         </div>
                         <div class="col-lg-2">
                             <label class="form-label">Picks Per Team</label>
-                            <input type="hidden" name="picks_per_team" value="1">
-                            <input type="text" class="form-control" value="1 Player (fixed)" readonly>
+                            <input type="number" min="1" name="picks_per_team" class="form-control" value="1" placeholder="Picks per team">
                         </div>
                         <div class="col-lg-2">
                             <label class="form-label">Turn Time</label>
@@ -228,15 +227,24 @@
 
     <ul class="nav nav-pills draft-category-tabs mb-3" id="draftCategoryTabs" role="tablist">
         @foreach($categories as $category)
+            @php
+                $isCategoryActive = $activeRound && (int) $activeRound->category_id === (int) $category->id;
+                $isCategoryLocked = $activeRound && (int) $activeRound->category_id !== (int) $category->id && !in_array((int) $category->id, array_map('intval', $activeRoundEligibleCategoryIds), true);
+            @endphp
             <li class="nav-item" role="presentation">
                 <button
-                    class="nav-link {{ $selectedCategoryKey === (string) $category->id ? 'active' : '' }}"
+                    class="nav-link {{ $selectedCategoryKey === (string) $category->id ? 'active' : '' }} {{ $isCategoryLocked ? 'text-muted' : '' }}"
                     id="draft-category-{{ $category->id }}-tab"
                     type="button"
                     role="tab"
                     wire:click="selectCategory('{{ $category->id }}')"
                     data-category-key="{{ $category->id }}"
                 >
+                    @if($isCategoryActive)
+                        <i class="bi bi-play-circle-fill text-success me-1" title="Currently Active"></i>
+                    @elseif($isCategoryLocked)
+                        <i class="bi bi-lock-fill text-secondary me-1" title="Locked (Wait for Turn)"></i>
+                    @endif
                     {{ $category->name }}
                     <span class="category-count-badge">{{ $category->draftable_participants_count }}</span>
                 </button>
@@ -259,14 +267,31 @@
 
     <div class="tab-content" id="draftCategoryTabContent">
         @foreach($categories as $category)
+            @php
+                $isCategoryActive = $activeRound && (int) $activeRound->category_id === (int) $category->id;
+                $isCategoryLocked = $activeRound && (int) $activeRound->category_id !== (int) $category->id && !in_array((int) $category->id, array_map('intval', $activeRoundEligibleCategoryIds), true);
+            @endphp
             <div class="tab-pane fade {{ $selectedCategoryKey === (string) $category->id ? 'show active' : '' }}" id="draft-category-{{ $category->id }}" role="tabpanel" tabindex="0">
                 <div class="draft-round-header">
                     <div>
-                        <h5 class="mb-1">{{ $category->name }} Round</h5>
-                        <p class="text-muted small mb-0">Only approved undrafted players from this category are available.</p>
+                        <div class="d-flex align-items-center gap-2">
+                            <h5 class="mb-0">{{ $category->composition }}</h5>
+                            @if($isCategoryActive)
+                                <span class="badge text-bg-success"><i class="bi bi-play-circle-fill"></i> Active Turn</span>
+                            @elseif($isCategoryLocked)
+                                <span class="badge text-bg-secondary"><i class="bi bi-lock-fill"></i> Locked (Wait for Turn)</span>
+                            @endif
+                        </div>
+                        <p class="text-muted small mb-0">{{ $category->description ?: 'Only approved undrafted players from this category are available.' }}</p>
                     </div>
                     <span class="badge text-bg-light">{{ $category->draftable_participants_count }} available</span>
                 </div>
+                @if($isCategoryLocked)
+                    <div class="alert alert-secondary py-2 px-3 mb-3 d-flex align-items-center gap-2 small">
+                        <i class="bi bi-lock-fill"></i>
+                        <span>This category is locked while <strong>{{ $activeRound->category?->composition ?? 'Round '.$activeRound->round_number }}</strong> is active. Other categories remain disabled until their respective turns.</span>
+                    </div>
+                @endif
                 <div class="table-responsive">
                     <table class="table align-middle">
                         <thead>
@@ -325,7 +350,7 @@
                                                     </button>
                                                 </form>
                                             @elseif(!$isEligible)
-                                                <span class="badge text-bg-secondary">Not in round eligibility</span>
+                                                <span class="badge text-bg-secondary"><i class="bi bi-lock-fill"></i> Locked (Wait for Turn)</span>
                                             @else
                                                 <span class="badge text-bg-secondary">No current team</span>
                                             @endif

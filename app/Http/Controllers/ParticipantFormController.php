@@ -47,30 +47,37 @@ class ParticipantFormController extends Controller
                 'nick_name' => 'required|string|max:255',
                 'passport_picture' => 'required|image|mimes:jpeg,png,jpg|max:2048',
                 'id_picture' => 'required|image|mimes:jpeg,png,jpg|max:2048',
-                'skill_categories' => 'required|array|min:1',
-                'skill_categories.*' => 'required|string|in:Right Hand Batsman,Left Hand Batsman,Right-Arm Fast,Left-Arm Fast,All Rounder,Right Arm Leg Spin,Left Arm Spinner,Off Spinner,Wicket Keeper',
+                'skill_categories' => 'sometimes|array',
+                'player_category' => 'nullable|string|in:Batsman,Bowler,All-Rounder,Wicketkeeper',
+                'player_style' => 'nullable|string|max:255',
+                'previous_edition' => 'nullable|string|max:255',
+                'other_edition_details' => 'nullable|string|max:255',
                 'performance' => 'nullable|string',
                 'city' => 'required|string|max:255',
                 'address' => 'required|string',
                 'medical_info' => 'nullable|string',
-                'mobile' => 'required|string|min:10|max:15',
-                'emergency_contact' => 'required|string|min:10|max:15',
+                'mobile' => ['required', 'string', 'regex:/^(\+92\s?3\d{2}\s?\d{7}|03\d{9}|923\d{9})$/'],
+                'emergency_contact' => ['required', 'string', 'regex:/^(\+92\s?3\d{2}\s?\d{7}|03\d{9}|923\d{9})$/'],
                 'email' => 'required|email|unique:participants,email',
                 'dob' => 'required|date',
                 'nationality' => 'required|string|max:255|not_in:India,Israel',
                 'league_type' => ['required', 'string', Rule::exists('leagues', 'slug')->where(fn ($query) => $query->where('is_active', true))],
-                'identity' => 'required|string|regex:/^[a-zA-Z0-9]{9,14}$/',
+                'identity' => ['required', 'string', 'regex:/^(\d{5}-\d{7}-\d{1}|\d{13}|[a-zA-Z0-9]{9,14})$/'],
                 'kit_size' => 'required|in:small,medium,large,xl,xxl',
                 'shirt_number' => 'required|string|max:10',
                 // airline & hotel/flight fields required unless nationality is Pakistan
-                'airline' => 'required_unless:nationality,Pakistan|string|max:255',
+                'airline' => 'required_unless:nationality,Pakistan|nullable|string|max:255',
                 'arrival_date' => 'nullable|date',
                 'arrival_time' => 'nullable|date_format:H:i',
-                'hotel_name' => 'required_unless:nationality,Pakistan|string|max:255',
+                'hotel_name' => 'required_unless:nationality,Pakistan|nullable|string|max:255',
                 // 'hotel_reservation' => 'required_unless:nationality,Pakistan|file|mimes:pdf|max:5120',
                 // 'flight_reservation' => 'required_unless:nationality,Pakistan|file|mimes:pdf|max:5120',
-                'checkin' => 'required_unless:nationality,Pakistan|date',
-                'checkout' => 'required_unless:nationality,Pakistan|date',
+                'checkin' => 'required_unless:nationality,Pakistan|nullable|date',
+                'checkout' => 'required_unless:nationality,Pakistan|nullable|date',
+            ], [
+                'mobile.regex' => 'The mobile number format must be +92 312 9300880.',
+                'emergency_contact.regex' => 'The emergency contact number format must be +92 312 9300880.',
+                'identity.regex' => 'The CNIC must be in 13-digit format: 42101-2324533-7.',
             ]);
         } catch (ValidationException $e) {
             return response()->json([
@@ -78,6 +85,26 @@ class ParticipantFormController extends Controller
                 'message' => 'Validation failed',
                 'errors' => $e->errors(),
             ], 422);
+        }
+
+        // Resolve skill_categories from player_category & player_style if submitted
+        if ($request->filled('player_category') && $request->filled('player_style')) {
+            $validated['skill_categories'] = [
+                $request->input('player_category'),
+                $request->input('player_style'),
+            ];
+        } elseif (! $request->has('skill_categories') && $request->filled('player_category')) {
+            $validated['skill_categories'] = [$request->input('player_category')];
+        }
+
+        // Resolve previous edition into performance string
+        if ($request->filled('previous_edition')) {
+            $edition = $request->input('previous_edition');
+            if ($edition === 'Other' && $request->filled('other_edition_details')) {
+                $edition = 'Other ('.$request->input('other_edition_details').')';
+            }
+            $perfDetails = $request->input('performance');
+            $validated['performance'] = $edition.($perfDetails ? ' - '.$perfDetails : '');
         }
 
         try {

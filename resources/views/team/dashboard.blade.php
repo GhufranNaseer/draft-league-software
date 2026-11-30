@@ -34,6 +34,44 @@
     <div class="card mb-4">
         <div class="card-body">
             <h3 class="mb-2 text-center">{{ $team->name }}</h3>
+
+            {{-- Prominent Team Turn Clock --}}
+            <div class="d-flex flex-column align-items-center justify-content-center my-3"
+                 x-data="ktplDraftTimerComponent()"
+                 x-init="initTimer({
+                     remaining: {{ (int) ($remainingTurnSeconds ?? 0) }},
+                     total: {{ (int) ($activeRound->turn_time_seconds ?? 60) }},
+                     isPaused: {{ ($activeRound && $activeRound->is_paused) ? 'true' : 'false' }},
+                     turnKey: '{{ $activeRound ? ($activeRound->id . '-' . $activeRound->current_pick_number . '@' . ($activeRound->current_turn_started_at?->toIso8601String() ?? '')) : 'none' }}',
+                     hasActiveRound: {{ $activeRound ? 'true' : 'false' }},
+                     turnStartedAtMs: {{ $activeRound && $activeRound->current_turn_started_at ? $activeRound->current_turn_started_at->getTimestampMs() : 'null' }},
+                     serverTimeMs: {{ (int) round(microtime(true) * 1000) }},
+                     stateVersion: {{ (int) round(microtime(true) * 1000) }}
+                 })"
+                 x-destroy="destroyTimer()">
+                <div class="text-uppercase small fw-bold text-muted mb-1">
+                    <i class="bi bi-clock-history"></i> Team Turn Clock
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="px-4 py-2 rounded-3 bg-dark text-white shadow-sm border border-secondary" style="font-family: monospace; letter-spacing: 2px;">
+                        <span style="font-size: 2.8rem; font-weight: 800; line-height: 1;" wire:ignore x-text="formatTime(remaining)">00:00</span>
+                    </div>
+                    <span class="badge bg-warning text-dark fs-6" x-show="isPaused" style="{{ ($activeRound && $activeRound->is_paused) ? '' : 'display: none;' }}">
+                        <i class="bi bi-pause-fill"></i> PAUSED
+                    </span>
+                </div>
+                @if($activeRound)
+                    <div class="mt-2 text-muted small">
+                        <span>Current Turn: <strong>{{ $activeRound->currentTeam?->name ?: 'N/A' }}</strong></span>
+                        @if($isTeamTurn)
+                            <span class="badge text-bg-success ms-2"><i class="bi bi-play-circle-fill"></i> Your Turn</span>
+                        @endif
+                    </div>
+                @else
+                    <div class="mt-2 text-muted small">No active round</div>
+                @endif
+            </div>
+
             <div class="row">
                 <div class="col-md-8">
                     <p class="mb-1"><strong>Email:</strong> {{ $team->email }}</p>
@@ -61,91 +99,42 @@
         </div>
     </div>
 
-    <div class="card mb-4">
-        <div class="card-body">
-            <h5 class="mb-3">Draft Activity</h5>
-            <div class="table-responsive">
-                <table class="table table-striped align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th>Time</th>
-                            <th>Round</th>
-                            <th>Pick #</th>
-                            <th>Team</th>
-                            <th>Player</th>
-                            <th>Image</th>
-                            <th>Skill Category</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($draftActivity as $activity)
-                            <tr>
-                                <td>{{ optional($activity->picked_at)->format('M d, Y H:i') ?: '-' }}</td>
-                                <td>#{{ $activity->round_number }}</td>
-                                <td>{{ $activity->pick_number }}</td>
-                                <td>{{ $activity->team?->name ?: 'N/A' }}</td>
-                                <td>{{ $activity->participant?->full_name ?: 'N/A' }}</td>
-                                <td>
-                                    @php $activityPlayerPhoto = $activity->participant?->passport_picture; @endphp
-                                    @if($activityPlayerPhoto)
-                                        <img src="{{ asset('storage/' . ltrim($activityPlayerPhoto, '/')) }}" alt="Player Image" class="img-thumbnail" style="max-width: 50px; max-height: 50px;">
-                                    @else
-                                        <div class="bg-secondary text-white d-flex align-items-center justify-content-center rounded" style="width: 50px; height: 50px;">
-                                            <i class="bi bi-person" style="font-size: 1rem;"></i>
-                                        </div>
-                                    @endif
-                                </td>
-                                <td>
-                                    @php
-                                        $activityMainCategory = $activity->round?->category?->name ?: ($activity->participant?->category?->name ?: 'Uncategorized');
-                                        $activitySkills = collect($activity->participant?->skill_categories ?? [])->filter()->values()->all();
-                                    @endphp
-                                    <div><strong>{{ $activityMainCategory }}</strong></div>
-                                    @if(count($activitySkills))
-                                        <div class="d-flex flex-wrap gap-1 mt-1">
-                                            @foreach($activitySkills as $skill)
-                                                <span class="badge text-bg-light border">{{ $skill }}</span>
-                                            @endforeach
-                                        </div>
-                                    @else
-                                        <small class="text-muted">No specific skills</small>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="text-center text-muted py-3">No draft activity yet.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <div class="card">
+    <div class="card" id="drafted-players-card">
         <div class="card-body">
             <h5 class="mb-3">Drafted Players</h5>
             <div class="table-responsive">
                 <table class="table table-striped align-middle mb-0">
                     <thead>
                         <tr>
+                            <th>Player Picture</th>
+                            <th>Nickname</th>
                             <th>Name</th>
-                            <th>Email</th>
-                            <th>Skill Category</th>
-                            <th>Drafted At</th>
+                            <th>Skills</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($participants as $participant)
                             <tr>
+                                <td>
+                                    @if($participant->passport_picture)
+                                        <img
+                                            src="{{ asset('storage/' . ltrim($participant->passport_picture, '/')) }}"
+                                            alt="{{ $participant->full_name }}"
+                                            class="rounded"
+                                            style="width: 44px; height: 44px; object-fit: cover;"
+                                        >
+                                    @else
+                                        <div class="bg-secondary text-white d-flex align-items-center justify-content-center rounded" style="width: 44px; height: 44px;">
+                                            <i class="bi bi-person"></i>
+                                        </div>
+                                    @endif
+                                </td>
+                                <td><strong>{{ $participant->nick_name ?: '-' }}</strong></td>
                                 <td>{{ $participant->full_name }}</td>
-                                <td>{{ $participant->email }}</td>
                                 <td>
                                     @php $participantSkills = collect($participant->skill_categories ?? [])->filter()->values()->all(); @endphp
-                                    <div><strong>{{ $participant->category?->name ?: 'Uncategorized' }}</strong></div>
                                     @if(count($participantSkills))
-                                        <div class="d-flex flex-wrap gap-1 mt-1">
+                                        <div class="d-flex flex-wrap gap-1">
                                             @foreach($participantSkills as $skill)
                                                 <span class="badge text-bg-light border">{{ $skill }}</span>
                                             @endforeach
@@ -154,7 +143,6 @@
                                         <small class="text-muted">No specific skills</small>
                                     @endif
                                 </td>
-                                <td>{{ optional($participant->drafted_at)->format('M d, Y H:i') ?: '-' }}</td>
                             </tr>
                         @empty
                             <tr>

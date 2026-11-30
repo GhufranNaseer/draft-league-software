@@ -32,7 +32,8 @@ class TeamController extends Controller
     {
         return League::query()
             ->orderBy('sort_order')
-            ->orderBy('name')
+            ->orderBy('sort_order')
+            ->orderBy('id')
             ->get();
     }
 
@@ -187,6 +188,45 @@ class TeamController extends Controller
             'canPick' => (bool) $canPick,
             'remainingTurnSeconds' => $remainingTurnSeconds,
             'draftActivity' => $draftActivity,
+        ]);
+    }
+
+    /**
+     * Check if it is currently this team's turn (for automatic navigation).
+     */
+    public function checkTurn(Request $request)
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+
+        if (! $user) {
+            return response()->json(['is_turn' => false]);
+        }
+
+        $team = Team::query()
+            ->whereRaw('LOWER(email) = ?', [strtolower((string) $user->email)])
+            ->first()
+            ?? Team::query()->whereRaw('LOWER(name) = ?', [strtolower((string) $user->name)])->first();
+
+        if (! $team) {
+            return response()->json(['is_turn' => false]);
+        }
+
+        $activeRound = DraftRound::query()
+            ->where('status', 'active')
+            ->where('league_type', $team->league_type)
+            ->latest('id')
+            ->first();
+
+        $isWaitingForAdmin = (bool) ($activeRound && $activeRound->is_waiting_for_admin);
+        $isPaused = (bool) ($activeRound && ($activeRound->is_paused || $activeRound->is_waiting_for_admin));
+        $isTeamTurn = (bool) ($activeRound && (int) $activeRound->current_team_id === (int) $team->id && ! $isPaused && ! $isWaitingForAdmin);
+
+        return response()->json([
+            'is_turn' => $isTeamTurn,
+            'current_team_id' => $activeRound?->current_team_id,
+            'team_id' => $team->id,
+            'round_id' => $activeRound?->id,
         ]);
     }
 
@@ -358,7 +398,8 @@ class TeamController extends Controller
             ->withCount(['participants' => function ($query) use ($activeLeagueType) {
                 $query->where('league_type', $activeLeagueType);
             }])
-            ->orderBy('name')
+            ->orderBy('sort_order')
+            ->orderBy('id')
             ->get();
 
         $activeRound = DraftRound::query()
@@ -426,7 +467,8 @@ class TeamController extends Controller
                         ->whereNull('team_id');
                 },
             ])
-            ->orderBy('name')
+            ->orderBy('sort_order')
+            ->orderBy('id')
             ->get();
 
         $uncategorizedDraftableParticipants = Participant::query()
@@ -492,7 +534,7 @@ class TeamController extends Controller
             'category_id' => 'required|exists:categories,id',
             'higher_category_ids' => 'nullable|array',
             'higher_category_ids.*' => 'integer|exists:categories,id',
-            'picks_per_team' => 'required|integer|in:1',
+            'picks_per_team' => 'nullable|integer|min:1',
             'turn_time_seconds' => 'required|integer|in:30,60,120,150,180,240,300',
         ]);
 
@@ -533,8 +575,9 @@ class TeamController extends Controller
             ->values()
             ->all();
 
-        $picksPerTeam = 1;
-        $totalPicksPlanned = count($pickOrder);
+        $category = Category::findOrFail($validated['category_id']);
+        $picksPerTeam = (int) ($validated['picks_per_team'] ?? ($category->quantity ?: 1));
+        $totalPicksPlanned = count($pickOrder) * $picksPerTeam;
 
         $round = DraftRound::create([
             'league_type' => $leagueType,
@@ -1059,18 +1102,27 @@ class TeamController extends Controller
             return false;
         }
 
+        $nextCategory = Category::query()
+            ->where('round_number', $nextRoundNumber)
+            ->first()
+            ?? Category::query()->orderBy('sort_order')->orderBy('id')->skip($nextRoundNumber - 1)->first()
+            ?? Category::find($completedRound->category_id);
+
+        $nextCategoryId = $nextCategory?->id ?? $completedRound->category_id;
+        $nextPicksPerTeam = (int) ($nextCategory?->quantity ?: $completedRound->picks_per_team);
+
         $nextRound = DraftRound::create([
             'league_type' => $leagueType,
             'round_number' => $nextRoundNumber,
-            'category_id' => $completedRound->category_id,
+            'category_id' => $nextCategoryId,
             'start_team_id' => $pickOrder[0],
             'current_team_id' => $pickOrder[0],
             'pick_order' => $pickOrder,
             'higher_category_ids' => $completedRound->higher_category_ids,
-            'picks_per_team' => $completedRound->picks_per_team,
+            'picks_per_team' => $nextPicksPerTeam,
             'turn_time_seconds' => $completedRound->turn_time_seconds,
             'current_pick_number' => 1,
-            'total_picks_planned' => count($pickOrder) * (int) $completedRound->picks_per_team,
+            'total_picks_planned' => count($pickOrder) * $nextPicksPerTeam,
             'current_turn_started_at' => now(),
             'status' => 'active',
         ]);

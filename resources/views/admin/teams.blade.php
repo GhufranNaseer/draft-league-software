@@ -287,11 +287,28 @@
                                         @csrf
                                         <div class="mb-3">
                                             <label class="form-label">Category Name</label>
-                                            <input class="form-control" name="name" required>
+                                            <input class="form-control" name="name" placeholder="e.g. Gold" required>
+                                        </div>
+                                        <div class="row g-2 mb-3">
+                                            <div class="col-6">
+                                                <label class="form-label">Draft Order</label>
+                                                <input class="form-control" type="number" min="1" name="sort_order" value="1" required>
+                                                <div class="form-text">Order 1 drafts first</div>
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label">Round Number</label>
+                                                <input class="form-control" type="number" min="1" name="round_number" placeholder="e.g. 1">
+                                                <div class="form-text">Optional round #</div>
+                                            </div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Quantity (Picks Per Team)</label>
+                                            <input class="form-control" type="number" min="1" name="quantity" value="1" required>
+                                            <div class="form-text">Players to select in this category</div>
                                         </div>
                                         <div class="mb-3">
                                             <label class="form-label">Description</label>
-                                            <textarea class="form-control" name="description" rows="3" placeholder="Optional"></textarea>
+                                            <textarea class="form-control" name="description" rows="2" placeholder="Optional"></textarea>
                                         </div>
                                         <button class="btn btn-primary w-100" type="submit">Create Category</button>
                                     </form>
@@ -310,23 +327,48 @@
                                         <table class="table align-middle">
                                             <thead>
                                                 <tr>
-                                                    <th>Category</th>
-                                                    <th>Description</th>
+                                                    <th>Order</th>
+                                                    <th>Category & Composition</th>
+                                                    <th>Quantity / Picks</th>
                                                     <th>Players</th>
-                                                    <th>Round</th>
+                                                    <th>Draft Status</th>
                                                     <th>Actions</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 @forelse($categories as $category)
-                                                    <tr>
-                                                        <td><strong>{{ $category->name }}</strong></td>
-                                                        <td>{{ $category->description ?: 'No description' }}</td>
+                                                    @php
+                                                        $isCategoryActive = $activeRound && (int) $activeRound->category_id === (int) $category->id;
+                                                        $isCategoryLocked = $activeRound && (int) $activeRound->category_id !== (int) $category->id;
+                                                    @endphp
+                                                    <tr class="{{ $isCategoryActive ? 'table-success' : ($isCategoryLocked ? 'opacity-75' : '') }}">
+                                                        <td>
+                                                            <span class="badge text-bg-secondary fs-6">#{{ $category->sort_order ?? 1 }}</span>
+                                                        </td>
+                                                        <td>
+                                                            <div class="fw-bold">{{ $category->composition }}</div>
+                                                            <small class="text-muted">{{ $category->description ?: 'No description' }}</small>
+                                                        </td>
+                                                        <td>
+                                                            <span class="badge text-bg-info text-dark">
+                                                                <i class="bi bi-people-fill"></i> {{ $category->quantity ?? 1 }} {{ Str::plural('Pick', $category->quantity ?? 1) }}
+                                                            </span>
+                                                        </td>
                                                         <td>{{ $category->participants_count }}</td>
                                                         <td>
-                                                            <a href="{{ route('admin.teams', ['tab' => 'draft', 'category' => $category->id, 'league' => $activeLeagueType]) }}" class="btn btn-sm btn-outline-secondary">
-                                                                Start Draft Round
-                                                            </a>
+                                                            @if($isCategoryActive)
+                                                                <span class="badge text-bg-success">
+                                                                    <i class="bi bi-play-circle-fill"></i> Active Round {{ $activeRound->round_number }}
+                                                                </span>
+                                                            @elseif($isCategoryLocked)
+                                                                <span class="badge text-bg-secondary" title="Another category round is currently active">
+                                                                    <i class="bi bi-lock-fill"></i> Locked (Round Active)
+                                                                </span>
+                                                            @else
+                                                                <a href="{{ route('admin.teams', ['tab' => 'draft', 'category' => $category->id, 'league' => $activeLeagueType]) }}" class="btn btn-sm btn-outline-secondary">
+                                                                    Start Draft Round
+                                                                </a>
+                                                            @endif
                                                         </td>
                                                         <td class="actions-cell">
                                                             <button
@@ -335,6 +377,9 @@
                                                                 data-bs-target="#editCategoryModal"
                                                                 data-id="{{ $category->id }}"
                                                                 data-name="{{ $category->name }}"
+                                                                data-order="{{ $category->sort_order }}"
+                                                                data-round-number="{{ $category->round_number }}"
+                                                                data-quantity="{{ $category->quantity }}"
                                                                 data-description="{{ $category->description }}"
                                                                 onclick="setEditCategory(this)"
                                                             >
@@ -343,13 +388,13 @@
                                                             <form method="POST" action="{{ route('admin.category.delete', $category->id) }}" onsubmit="return confirm('Delete this category? Linked players will become uncategorized.');">
                                                                 @csrf
                                                                 @method('DELETE')
-                                                                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                                                                <button class="btn btn-sm btn-outline-danger" type="submit" @if($isCategoryActive) disabled title="Cannot delete active category" @endif>Delete</button>
                                                             </form>
                                                         </td>
                                                     </tr>
                                                 @empty
                                                     <tr>
-                                                        <td colspan="5" class="text-center text-muted py-4">No categories found. Create a category to start category-wise draft rounds.</td>
+                                                        <td colspan="6" class="text-center text-muted py-4">No categories found. Create a category to start category-wise draft rounds.</td>
                                                     </tr>
                                                 @endforelse
                                             </tbody>
@@ -730,6 +775,23 @@
                             <label class="form-label">Category Name</label>
                             <input class="form-control" id="edit_category_name" name="name" required>
                         </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Draft Order</label>
+                                <input class="form-control" type="number" min="1" id="edit_category_order" name="sort_order" required>
+                                <div class="form-text">Order 1 drafts first</div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Round Number</label>
+                                <input class="form-control" type="number" min="1" id="edit_category_round_number" name="round_number">
+                                <div class="form-text">Optional round #</div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Quantity (Picks Per Team)</label>
+                            <input class="form-control" type="number" min="1" id="edit_category_quantity" name="quantity" required>
+                            <div class="form-text">Players to select in this category</div>
+                        </div>
                         <div class="mb-3">
                             <label class="form-label">Description</label>
                             <textarea class="form-control" id="edit_category_description" name="description" rows="3"></textarea>
@@ -804,6 +866,9 @@
         function setEditCategory(button) {
             document.getElementById('editCategoryForm').action = '/admin/categories/' + button.dataset.id;
             document.getElementById('edit_category_name').value = button.dataset.name || '';
+            document.getElementById('edit_category_order').value = button.dataset.order || '1';
+            document.getElementById('edit_category_round_number').value = button.dataset.roundNumber || '';
+            document.getElementById('edit_category_quantity').value = button.dataset.quantity || '1';
             document.getElementById('edit_category_description').value = button.dataset.description || '';
         }
 

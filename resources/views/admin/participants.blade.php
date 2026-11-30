@@ -84,75 +84,84 @@
         @if($participants->count() > 0)
             <div class="table-container">
                 <div class="table-responsive">
-                    <table class="table">
+                    <table class="table align-middle">
                         <thead>
                             <tr>
-                                <th>Photo</th>
+                                <th style="width: 100px;">ID</th>
+                                <th style="width: 90px;">Photo</th>
+                                <th>Nickname</th>
                                 <th>Name</th>
-                                <th>Email</th>
-                                <th>Phone</th>
-                                <th>City</th>
-                                <th>League</th>
-                                <th>Status</th>
-                                <th>Submitted</th>
-                                <th>Actions</th>
+                                <th style="width: 140px;">Status</th>
+                                <th style="width: 170px;">Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach($participants as $participant)
                                 <tr>
                                     <td>
+                                        <span class="badge text-bg-light border font-monospace px-2 py-1 fs-6">
+                                            #{{ str_pad($participant->id, 4, '0', STR_PAD_LEFT) }}
+                                        </span>
+                                    </td>
+                                    <td>
                                         @if($participant->passport_picture)
                                             <img
                                                 src="{{ asset('storage/' . ltrim($participant->passport_picture, '/')) }}"
                                                 alt="{{ $participant->full_name }}"
-                                                class="rounded"
-                                                style="width: 150px; height: 150px; object-fit: cover;"
+                                                class="rounded shadow-sm"
+                                                style="width: 65px; height: 65px; object-fit: cover;"
                                             >
                                         @else
-                                            <span class="badge text-bg-secondary">No Photo</span>
+                                            <div class="rounded border bg-light d-flex align-items-center justify-content-center text-muted" style="width: 65px; height: 65px;">
+                                                <i class="bi bi-person fs-3"></i>
+                                            </div>
                                         @endif
                                     </td>
                                     <td>
-                                        <strong>{{ $participant->full_name }}</strong>
+                                        <strong>{{ $participant->nick_name ?? '—' }}</strong>
                                     </td>
-                                    <td>{{ $participant->email }}</td>
-                                    <td>{{ substr($participant->mobile, -4, 4) }}... (encrypted)</td>
-                                    <td>{{ $participant->city }}</td>
-                                    <td>{{ ucfirst((string) ($participant->league_type ?? 'male')) }}</td>
+                                    <td>
+                                        <div><strong>{{ $participant->full_name }}</strong></div>
+                                        <small class="text-muted">
+                                            <i class="bi bi-geo-alt"></i> {{ $participant->city }} | {{ ucfirst((string) ($participant->league_type ?? 'male')) }}
+                                        </small>
+                                    </td>
                                     <td>
                                         <span class="status-badge {{ $participant->status }}">
                                             {{ ucfirst($participant->status) }}
                                         </span>
-                                    </td>
-                                    <td>
-                                        <small>{{ $participant->created_at->format('M d, Y') }}</small>
-                                    </td>
-                                    <td>
-                                        <a href="/admin/participants/{{ $participant->id }}" class="action-btn-small view">
-                                            <i class="bi bi-eye"></i> View
-                                        </a>
-                                        @if($participant->status === 'pending')
-                                            <form action="/admin/participants/{{ $participant->id }}/approve" method="POST" style="display: inline;">
-                                                @csrf
-                                                <button type="submit" class="action-btn-small approve" onclick="return confirm('Approve this participant?')">
-                                                    <i class="bi bi-check"></i> Approve
-                                                </button>
-                                            </form>
-                                            <form action="/admin/participants/{{ $participant->id }}/reject" method="POST" style="display: inline;">
-                                                @csrf
-                                                <button type="submit" class="action-btn-small reject" onclick="return confirm('Reject this participant?')">
-                                                    <i class="bi bi-x"></i> Reject
-                                                </button>
-                                            </form>
+                                        @if($participant->category)
+                                            <div class="mt-1">
+                                                <span class="badge bg-success">{{ $participant->category->name }}</span>
+                                            </div>
                                         @endif
-                                        <form action="/admin/participants/{{ $participant->id }}" method="POST" style="display: inline;">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="action-btn-small delete" onclick="return confirm('Delete this participant?')">
-                                                <i class="bi bi-trash"></i> Delete
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <button type="button"
+                                                    class="btn btn-primary btn-sm px-3 selection-trigger-btn"
+                                                    data-id="{{ $participant->id }}"
+                                                    data-display-id="#{{ str_pad($participant->id, 4, '0', STR_PAD_LEFT) }}"
+                                                    data-name="{{ $participant->full_name }}"
+                                                    data-nickname="{{ $participant->nick_name ?? '' }}"
+                                                    data-photo="{{ $participant->passport_picture ? asset('storage/' . ltrim($participant->passport_picture, '/')) : '' }}"
+                                                    data-status="{{ $participant->status }}"
+                                                    data-category-id="{{ $participant->category_id ?? '' }}"
+                                                    data-league="{{ ucfirst((string) ($participant->league_type ?? 'male')) }}"
+                                                    data-skills="{{ is_array($participant->skill_categories) ? implode(', ', $participant->skill_categories) : ($participant->skill_categories ?? '') }}">
+                                                <i class="bi bi-person-check me-1"></i> Selection
                                             </button>
-                                        </form>
+                                            <a href="/admin/participants/{{ $participant->id }}" class="action-btn-small view" title="View Full Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <form action="/admin/participants/{{ $participant->id }}" method="POST" style="display: inline;" onsubmit="return confirm('Delete this participant?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="action-btn-small delete" title="Delete">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach
@@ -178,6 +187,147 @@
         @endif
     </div>
 
+    <!-- Selection Modal -->
+    <div class="modal fade" id="selectionModal" tabindex="-1" aria-labelledby="selectionModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+                <div class="modal-header text-white" style="background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);">
+                    <h5 class="modal-title" id="selectionModalLabel">
+                        <i class="bi bi-person-check me-2"></i>Player Selection: <span id="modalPlayerDisplayId"></span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <form id="approveForm" method="POST" action="">
+                    @csrf
+                    <div class="modal-body p-4">
+                        <!-- Player Summary -->
+                        <div class="d-flex align-items-center gap-3 p-3 mb-3 bg-light rounded border">
+                            <img id="modalPlayerPhoto" src="" alt="Player Photo" class="rounded border shadow-sm" style="width: 75px; height: 75px; object-fit: cover;">
+                            <div id="modalNoPhoto" class="rounded border bg-white d-flex align-items-center justify-content-center text-muted shadow-sm" style="width: 75px; height: 75px; display: none !important;">
+                                <i class="bi bi-person text-secondary" style="font-size: 2.2rem;"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h5 class="mb-1 fw-bold text-dark" id="modalPlayerName"></h5>
+                                <div class="text-muted small">
+                                    <span>Nickname: <strong id="modalPlayerNickname" class="text-dark"></strong></span>
+                                    <span class="ms-2">| League: <strong id="modalPlayerLeague" class="text-dark"></strong></span>
+                                </div>
+                                <div class="small text-muted mt-1" id="modalPlayerSkillsContainer" style="display: none;">
+                                    Role / Style: <span id="modalPlayerSkills" class="badge text-bg-secondary"></span>
+                                </div>
+                                <div class="mt-1">
+                                    Current Status: <span id="modalPlayerStatus" class="status-badge"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Category Selection Field -->
+                        <div class="mb-3">
+                            <label for="modalCategorySelect" class="form-label fw-bold">Select Player Category <span class="text-danger">*</span></label>
+                            <select name="category_id" id="modalCategorySelect" class="form-select form-select-lg" required>
+                                <option value="">-- Choose Category --</option>
+                                @foreach(($categories ?? collect()) as $category)
+                                    <option value="{{ $category->id }}">{{ $category->name }}</option>
+                                @endforeach
+                            </select>
+                            <div class="form-text">Assigning a category sets this player's drafting tier upon approval.</div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer bg-light d-flex justify-content-between p-3">
+                        <button type="button" class="btn btn-outline-danger px-3 fw-bold" id="modalRejectBtn">
+                            <i class="bi bi-x-circle me-1"></i> Reject
+                        </button>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-secondary px-3" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-success px-4 fw-bold shadow-sm" id="modalApproveBtn">
+                                <i class="bi bi-check-circle me-1"></i> Approve
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Hidden Separate Form for Rejection -->
+                <form id="rejectForm" method="POST" action="" style="display: none;">
+                    @csrf
+                </form>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const selectionModalEl = document.getElementById('selectionModal');
+            if (!selectionModalEl) return;
+            const selectionModal = new bootstrap.Modal(selectionModalEl);
+
+            const approveForm = document.getElementById('approveForm');
+            const rejectForm = document.getElementById('rejectForm');
+            const modalPlayerDisplayId = document.getElementById('modalPlayerDisplayId');
+            const modalPlayerName = document.getElementById('modalPlayerName');
+            const modalPlayerNickname = document.getElementById('modalPlayerNickname');
+            const modalPlayerLeague = document.getElementById('modalPlayerLeague');
+            const modalPlayerPhoto = document.getElementById('modalPlayerPhoto');
+            const modalNoPhoto = document.getElementById('modalNoPhoto');
+            const modalPlayerStatus = document.getElementById('modalPlayerStatus');
+            const modalCategorySelect = document.getElementById('modalCategorySelect');
+            const modalPlayerSkillsContainer = document.getElementById('modalPlayerSkillsContainer');
+            const modalPlayerSkills = document.getElementById('modalPlayerSkills');
+            const modalRejectBtn = document.getElementById('modalRejectBtn');
+
+            document.querySelectorAll('.selection-trigger-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const id = this.dataset.id;
+                    const displayId = this.dataset.displayId;
+                    const name = this.dataset.name;
+                    const nickname = this.dataset.nickname || 'N/A';
+                    const league = this.dataset.league;
+                    const photo = this.dataset.photo;
+                    const status = this.dataset.status;
+                    const categoryId = this.dataset.categoryId;
+                    const skills = this.dataset.skills;
+
+                    modalPlayerDisplayId.textContent = `${displayId}`;
+                    modalPlayerName.textContent = name;
+                    modalPlayerNickname.textContent = nickname;
+                    modalPlayerLeague.textContent = league;
+
+                    if (photo) {
+                        modalPlayerPhoto.src = photo;
+                        modalPlayerPhoto.style.display = 'block';
+                        modalNoPhoto.style.setProperty('display', 'none', 'important');
+                    } else {
+                        modalPlayerPhoto.style.display = 'none';
+                        modalNoPhoto.style.setProperty('display', 'flex', 'important');
+                    }
+
+                    modalPlayerStatus.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+                    modalPlayerStatus.className = `status-badge ${status}`;
+
+                    if (skills) {
+                        modalPlayerSkills.textContent = skills;
+                        modalPlayerSkillsContainer.style.display = 'block';
+                    } else {
+                        modalPlayerSkillsContainer.style.display = 'none';
+                    }
+
+                    modalCategorySelect.value = categoryId || '';
+
+                    approveForm.action = `/admin/participants/${id}/approve`;
+                    rejectForm.action = `/admin/participants/${id}/reject`;
+
+                    selectionModal.show();
+                });
+            });
+
+            modalRejectBtn.addEventListener('click', function () {
+                if (confirm('Are you sure you want to REJECT this participant?')) {
+                    rejectForm.submit();
+                }
+            });
+        });
+    </script>
 </body>
 </html>

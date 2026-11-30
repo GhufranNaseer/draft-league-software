@@ -101,3 +101,55 @@
                 transform: rotate(360deg)
             }
         }
+
+        /* Responsive animated pair layout for dynamic dropdown fields */
+        .field-pair {
+            display: grid;
+            grid-template-columns: 1fr 0fr;
+            column-gap: 0;
+            transition: grid-template-columns 0.3s ease, column-gap 0.3s ease;
+            margin-bottom: 1rem;
+        }
+
+        .field-pair.open {
+            grid-template-columns: 1fr 1fr;
+            column-gap: 16px;
+        }
+
+        .field-pair .field-col {
+            min-width: 0;
+        }
+
+        .field-pair .second-field {
+            min-width: 0;
+            overflow: hidden;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+
+        .field-pair.open .second-field {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        @media (max-width: 767.98px) {
+            .field-pair {
+                display: block;
+                margin-bottom: 1rem;
+            }
+            .field-pair .second-field {
+                display: none;
+                margin-top: 1rem;
+                opacity: 0;
+                visibility: hidden;
+            }
+            .field-pair.open .second-field {
+                display: block;
+                opacity: 1;
+                visibility: visible;
+                pointer-events: auto;
+            }
+        }

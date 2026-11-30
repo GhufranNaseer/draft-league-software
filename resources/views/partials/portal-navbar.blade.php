@@ -89,3 +89,77 @@
         </div>
     </div>
 </nav>
+
+@if($user && $user->hasRole('team'))
+    @php
+        $teamUserTeam = \App\Models\Team::whereRaw('LOWER(email) = ?', [strtolower((string) $user->email)])->first()
+            ?? \App\Models\Team::whereRaw('LOWER(name) = ?', [strtolower((string) $user->name)])->first();
+    @endphp
+    @if($teamUserTeam)
+        <script>
+            (function () {
+                const teamId = {{ (int) $teamUserTeam->id }};
+                const leagueType = "{{ $teamUserTeam->league_type ?? 'male' }}";
+                const targetUrl = "{{ route('team.dashboard') }}";
+                const checkUrl = "{{ route('team.draft.check-turn') }}";
+
+                function redirectToDraft() {
+                    const currentPath = window.location.pathname.replace(/\/+$/, '');
+                    const targetPath = new URL(targetUrl, window.location.origin).pathname.replace(/\/+$/, '');
+                    if (currentPath !== targetPath) {
+                        window.location.href = targetUrl;
+                    }
+                }
+
+                function handleTurnEvent(event) {
+                    if (!event) return;
+                    const cTeamId = parseInt(event.currentTeamId || (event.detail && event.detail.currentTeamId));
+                    const isStatusActive = (event.status === 'active' || (event.detail && event.detail.hasActiveRound));
+                    const isPaused = Boolean(event.isPaused || (event.detail && event.detail.isPaused));
+                    const isWaiting = Boolean(event.isWaitingForAdmin);
+
+                    if (cTeamId === teamId && isStatusActive && !isPaused && !isWaiting) {
+                        redirectToDraft();
+                    }
+                }
+
+                // WebSocket Listener via Echo
+                document.addEventListener('DOMContentLoaded', function () {
+                    if (typeof window.Echo !== 'undefined') {
+                        try {
+                            window.Echo.channel('draft.league.' + leagueType)
+                                .listen('.draft.turn.changed', handleTurnEvent)
+                                .listen('DraftTurnChanged', handleTurnEvent);
+                        } catch (e) {
+                            console.warn('Echo listener registration failed:', e);
+                        }
+                    }
+
+                    // Fallback timer-sync window event
+                    window.addEventListener('timer-sync', handleTurnEvent);
+
+                    // Polling fallback every 4 seconds when user is on another page
+                    const currentPath = window.location.pathname.replace(/\/+$/, '');
+                    const targetPath = new URL(targetUrl, window.location.origin).pathname.replace(/\/+$/, '');
+                    if (currentPath !== targetPath) {
+                        setInterval(function () {
+                            fetch(checkUrl, {
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                }
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data && data.is_turn) {
+                                    redirectToDraft();
+                                }
+                            })
+                            .catch(() => {});
+                        }, 4000);
+                    }
+                });
+            })();
+        </script>
+    @endif
+@endif

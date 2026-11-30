@@ -65,11 +65,12 @@ class AdminController extends Controller
             $query->where('league_type', (string) $request->league_type);
         }
 
-        $participants = $query->with('creator')->paginate(15);
+        $participants = $query->with(['creator', 'category'])->paginate(15);
 
         return view('admin.participants', [
             'participants' => $participants,
             'leagues' => League::query()->active()->get(),
+            'categories' => Category::all(),
         ]);
     }
 
@@ -86,10 +87,16 @@ class AdminController extends Controller
     /**
      * Approve participant
      */
-    public function approveParticipant($id)
+    public function approveParticipant(Request $request, $id)
     {
         $participant = Participant::findOrFail($id);
-        $participant->update(['status' => 'approved']);
+
+        $updateData = ['status' => 'approved'];
+        if ($request->filled('category_id')) {
+            $updateData['category_id'] = $request->input('category_id');
+        }
+
+        $participant->update($updateData);
 
         $accountResult = $this->ensureParticipantUserAccount($participant);
 
@@ -417,9 +424,18 @@ class AdminController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|unique:categories|max:255',
             'description' => 'nullable|string',
+            'sort_order' => 'nullable|integer|min:1',
+            'round_number' => 'nullable|integer|min:1',
+            'quantity' => 'nullable|integer|min:1',
         ]);
 
-        Category::create($validated);
+        Category::create([
+            'name' => $validated['name'],
+            'description' => $validated['description'] ?? null,
+            'sort_order' => $validated['sort_order'] ?? 1,
+            'round_number' => $validated['round_number'] ?? null,
+            'quantity' => $validated['quantity'] ?? 1,
+        ]);
 
         return back()->with('success', 'Category created successfully');
     }
@@ -434,9 +450,18 @@ class AdminController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255|unique:categories,name,'.$id,
             'description' => 'nullable|string',
+            'sort_order' => 'nullable|integer|min:1',
+            'round_number' => 'nullable|integer|min:1',
+            'quantity' => 'nullable|integer|min:1',
         ]);
 
-        $category->update($validated);
+        $category->update([
+            'name' => $validated['name'],
+            'description' => $validated['description'] ?? null,
+            'sort_order' => $validated['sort_order'] ?? ($category->sort_order ?? 1),
+            'round_number' => $validated['round_number'] ?? $category->round_number,
+            'quantity' => $validated['quantity'] ?? ($category->quantity ?? 1),
+        ]);
 
         return back()->with('success', 'Category updated successfully');
     }
