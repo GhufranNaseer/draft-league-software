@@ -110,8 +110,7 @@
                     </div>
 
 
-                    <div class="section-title required">PLAYER CATEGORY & STYLE</div>
-                    <div class="field-pair mt-2" id="categoryPair">
+                    <div class="field-pair" id="categoryPair">
                         <div class="field-col">
                             <label class="form-label required" for="player_category">PLAYER CATEGORY</label>
                             <select class="form-select" id="player_category" name="player_category" required>
@@ -130,8 +129,7 @@
                         </div>
                     </div>
 
-                    <div class="section-title required">PERFORMANCE & PREVIOUS PARTICIPATION</div>
-                    <div class="field-pair mt-2" id="editionPair">
+                    <div class="field-pair" id="editionPair">
                         <div class="field-col">
                             <label class="form-label required" for="previous_edition">PREVIOUS EDITION</label>
                             <select class="form-select" id="previous_edition" name="previous_edition" required>
@@ -173,7 +171,7 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label required" for="mobile">MOBILE</label>
-                            <input type="tel" class="form-control" id="mobile" name="mobile" required placeholder="+92 312 9300880" maxlength="15" autocomplete="tel">
+                            <input type="tel" class="form-control" id="mobile" name="mobile" required placeholder="+92 XXX XXXXXXX" maxlength="15" autocomplete="tel">
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label required" for="email">EMAIL</label>
@@ -184,7 +182,7 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label required" for="emergency_contact">Emergency Contact</label>
                             <input type="tel" class="form-control" id="emergency_contact" name="emergency_contact" required
-                                placeholder="+92 312 9300880" maxlength="15" autocomplete="tel">
+                                placeholder="+92 XXX XXXXXXX" maxlength="15" autocomplete="tel">
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label required" for="shirt_number">SHIRT NUMBER</label>
@@ -251,8 +249,8 @@
                             <small class="text-muted" style="font-size: 11px;">Fixed to Pakistan for this edition.</small>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label required" for="identity" id="identityLabel">CNIC (42101-2324533-7)</label>
-                            <input class="form-control" id="identity" name="identity" placeholder="42101-2324533-7" maxlength="15"
+                            <label class="form-label required" for="identity" id="identityLabel">CNIC (XXXXX-XXXXXXX-X)</label>
+                            <input class="form-control" id="identity" name="identity" placeholder="XXXXX-XXXXXXX-X" maxlength="15"
                                 required>
                         </div>
                     </div>
@@ -617,7 +615,7 @@
                 const val = nationalitySelect.value || '';
                 const show = val !== '' && val !== 'Pakistan';
                 travelBlock.style.display = show ? '' : 'none';
-                identityLabel.textContent = show ? 'Passport Number' : 'CNIC (42101-2324533-7)';
+                identityLabel.textContent = show ? 'Passport Number' : 'CNIC (XXXXX-XXXXXXX-X)';
                 identityPicture.textContent = show ? 'Passport Picture' : 'CNIC/ID CARD';
                 // enable/disable contained controls to avoid browser validation on hidden fields
                 const controls = travelBlock.querySelectorAll('input, select, textarea');
@@ -698,7 +696,7 @@
                 }
             });
 
-            // Restrict non-numeric inputs and format Phone (+92 312 9300880)
+            // Restrict non-numeric inputs and format Phone (+92 XXX XXXXXXX)
             function attachPhoneMask(input) {
                 input.addEventListener('keydown', function(e) {
                     if (['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key) ||
@@ -745,7 +743,7 @@
             if (mobileInput) attachPhoneMask(mobileInput);
             if (emergencyInput) attachPhoneMask(emergencyInput);
 
-            // Restrict non-numeric inputs and format CNIC (42101-2324533-7)
+            // Restrict non-numeric inputs and format CNIC (XXXXX-XXXXXXX-X)
             const cnicInput = document.getElementById('identity');
             if (cnicInput) {
                 cnicInput.addEventListener('keydown', function(e) {
@@ -795,14 +793,14 @@
                 // Check CNIC length/format
                 const cnicVal = cnicInput ? cnicInput.value.trim() : '';
                 if (!/^\d{5}-\d{7}-\d{1}$/.test(cnicVal)) {
-                    showError('Please enter a valid 13-digit CNIC in the format 42101-2324533-7');
+                    showError('Please enter a valid 13-digit CNIC in the format XXXXX-XXXXXXX-X');
                     return;
                 }
 
                 // Check Mobile format
                 const mobileVal = mobileInput ? mobileInput.value.trim() : '';
                 if (!/^\+92\s?3\d{2}\s?\d{7}$/.test(mobileVal)) {
-                    showError('Please enter a valid Pakistani mobile number in the format +92 312 9300880');
+                    showError('Please enter a valid Pakistani mobile number in the format +92 XXX XXXXXXX');
                     return;
                 }
 

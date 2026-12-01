@@ -75,9 +75,9 @@ class ParticipantFormController extends Controller
                 'checkin' => 'required_unless:nationality,Pakistan|nullable|date',
                 'checkout' => 'required_unless:nationality,Pakistan|nullable|date',
             ], [
-                'mobile.regex' => 'The mobile number format must be +92 312 9300880.',
-                'emergency_contact.regex' => 'The emergency contact number format must be +92 312 9300880.',
-                'identity.regex' => 'The CNIC must be in 13-digit format: 42101-2324533-7.',
+                'mobile.regex' => 'The mobile number format must be +92 XXX XXXXXXX.',
+                'emergency_contact.regex' => 'The emergency contact number format must be +92 XXX XXXXXXX.',
+                'identity.regex' => 'The CNIC must be in 13-digit format: XXXXX-XXXXXXX-X.',
             ]);
         } catch (ValidationException $e) {
             return response()->json([
