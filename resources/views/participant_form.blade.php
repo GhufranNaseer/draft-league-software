@@ -69,7 +69,7 @@
     <div class="container" style="max-width:900px; margin-top:24px;">
         <div class="form-container">
             <div class="form-header">
-                <img src="{{ asset('images/registration-header.jpeg') }}" alt="PTPL Player Registration Banner" class="form-logo" style="max-width: 872px; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);">
+                <img src="{{ asset('images/registration-header.jpeg') }}?v={{ file_exists(public_path('images/registration-header.jpeg')) ? filemtime(public_path('images/registration-header.jpeg')) : '1' }}" alt="PTPL Player Registration Banner" class="form-logo" style="max-width: 872px; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);">
                 <h2>Player Registration</h2>
             </div>
             <div class="form-body">
