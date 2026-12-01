@@ -247,6 +247,7 @@ class TeamController extends Controller
             ->whereRaw('LOWER(name) = ?', [strtolower((string) $user->name)])
             ->value('id');
 
+        $linkedTeam = $linkedTeamId ? Team::query()->find($linkedTeamId) : null;
         $isTeamUser = ! $user->isAdmin() && $user->hasRole('team');
 
         $filters = $request->validate([
@@ -366,8 +367,27 @@ class TeamController extends Controller
 
         $categories = Category::query()->orderBy('name')->get(['id', 'name']);
 
+        $availablePlayersQuery = Participant::query()
+            ->with('category')
+            ->where('status', 'approved')
+            ->whereNull('team_id');
+
+        if ($isTeamUser && $linkedTeam?->league_type) {
+            $availablePlayersQuery->where('league_type', (string) $linkedTeam->league_type);
+        } elseif (! empty($filters['team_id'])) {
+            $selectedTeamLeague = Team::query()->where('id', (int) $filters['team_id'])->value('league_type');
+            if ($selectedTeamLeague) {
+                $availablePlayersQuery->where('league_type', (string) $selectedTeamLeague);
+            }
+        }
+
+        $availablePlayers = $availablePlayersQuery
+            ->orderBy('id')
+            ->get();
+
         return view('activities.index', [
             'activities' => $activities,
+            'availablePlayers' => $availablePlayers,
             'teams' => $teams,
             'rounds' => $rounds,
             'categories' => $categories,

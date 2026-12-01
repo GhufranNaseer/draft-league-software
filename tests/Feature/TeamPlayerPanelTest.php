@@ -161,4 +161,116 @@ class TeamPlayerPanelTest extends TestCase
         $response->assertSee('Platinum');
         $response->assertSee('Pick Player');
     }
+
+    public function test_team_activities_page_shows_available_players_table_with_column_search(): void
+    {
+        $teamRole = Role::firstOrCreate(['name' => 'team', 'guard_name' => 'web']);
+
+        $user = User::factory()->create([
+            'name' => 'Lahore Lions',
+            'email' => 'lions-act@example.com',
+            'is_admin' => false,
+        ]);
+        $user->assignRole($teamRole);
+
+        $team = Team::create([
+            'name' => 'Lahore Lions',
+            'email' => 'lions-act@example.com',
+            'league_type' => 'male',
+            'max_players' => 11,
+        ]);
+
+        $gold = Category::create([
+            'name' => 'Gold',
+            'sort_order' => 1,
+            'quantity' => 1,
+        ]);
+
+        $available = Participant::create([
+            'first_name' => 'Irfan',
+            'last_name' => 'Khan',
+            'nick_name' => 'Iffi',
+            'passport_picture' => 'passports/irfan.jpg',
+            'id_picture' => 'ids/irfan.jpg',
+            'skill_categories' => ['Batsman', 'Right-Handed Batsman'],
+            'city' => 'Karachi',
+            'address' => 'Nazimabad',
+            'mobile' => '+92 300 1111111',
+            'emergency_contact' => '+92 300 2222222',
+            'email' => 'irfan-avail@example.com',
+            'dob' => '1998-01-01',
+            'nationality' => 'Pakistan',
+            'league_type' => 'male',
+            'identity' => '42101-1234567-1',
+            'kit_size' => 'large',
+            'shirt_number' => '7',
+            'status' => 'approved',
+            'category_id' => $gold->id,
+        ]);
+
+        // Drafted player should NOT appear in Available Players
+        Participant::create([
+            'first_name' => 'Already',
+            'last_name' => 'Drafted',
+            'nick_name' => 'DraftedOne',
+            'passport_picture' => 'passports/drafted.jpg',
+            'id_picture' => 'ids/drafted.jpg',
+            'skill_categories' => ['Bowler'],
+            'city' => 'Lahore',
+            'address' => 'Model Town',
+            'mobile' => '+92 300 3333333',
+            'emergency_contact' => '+92 300 4444444',
+            'email' => 'drafted-act@example.com',
+            'dob' => '1997-01-01',
+            'nationality' => 'Pakistan',
+            'league_type' => 'male',
+            'identity' => '35201-1234567-1',
+            'kit_size' => 'medium',
+            'shirt_number' => '9',
+            'status' => 'approved',
+            'category_id' => $gold->id,
+            'team_id' => $team->id,
+            'drafted_at' => now(),
+        ]);
+
+        // Pending player should NOT appear in Available Players
+        Participant::create([
+            'first_name' => 'Pending',
+            'last_name' => 'Player',
+            'nick_name' => 'Pendy',
+            'passport_picture' => 'passports/pending.jpg',
+            'id_picture' => 'ids/pending.jpg',
+            'skill_categories' => ['All-Rounder'],
+            'city' => 'Quetta',
+            'address' => 'Jinnah Road',
+            'mobile' => '+92 300 5555555',
+            'emergency_contact' => '+92 300 6666666',
+            'email' => 'pending-act@example.com',
+            'dob' => '1999-01-01',
+            'nationality' => 'Pakistan',
+            'league_type' => 'male',
+            'identity' => '54400-1234567-1',
+            'kit_size' => 'small',
+            'shirt_number' => '12',
+            'status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('activities.index'));
+
+        $response->assertStatus(200);
+        $response->assertSee('Available Players');
+        $response->assertSeeInOrder(['ID', 'Photo', 'Nickname', 'Name', 'Skills', 'Status']);
+        $response->assertSee('Search ID');
+        $response->assertSee('Search Nickname');
+        $response->assertSee('Search Name');
+        $response->assertSee('Search Skills');
+        $response->assertSee('Search Status');
+        $response->assertSee(str_pad($available->id, 4, '0', STR_PAD_LEFT));
+        $response->assertSee('Iffi');
+        $response->assertSee('Irfan Khan');
+        $response->assertSee('Batsman / Right-Handed Batsman');
+        $response->assertSee('Gold');
+        $response->assertDontSee('DraftedOne');
+        $response->assertDontSee('Pendy');
+    }
 }
