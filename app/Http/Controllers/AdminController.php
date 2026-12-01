@@ -11,8 +11,10 @@ use App\Models\Participant;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\DraftService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -47,30 +49,30 @@ class AdminController extends Controller
     {
         $query = Participant::query();
 
-        if ($request->has('search')) {
-            $search = $request->search;
-            $query->where(function ($subQuery) use ($search) {
-                $subQuery->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('city', 'like', "%{$search}%");
-            });
-        }
+        $this->applyParticipantFilters($query, $request);
 
-        if ($request->has('status')) {
-            $query->where('status', $request->status);
-        }
-
-        if ($request->filled('league_type')) {
-            $query->where('league_type', (string) $request->league_type);
-        }
-
-        $participants = $query->with(['creator', 'category'])->paginate(15);
+        $participants = $query->with(['creator', 'category'])->paginate(15)->withQueryString();
 
         return view('admin.participants', [
             'participants' => $participants,
             'leagues' => League::query()->active()->get(),
             'categories' => Category::all(),
+        ]);
+    }
+
+    /**
+     * Print-friendly / PDF view for participants matching current filters.
+     */
+    public function printParticipants(Request $request)
+    {
+        $query = Participant::query();
+
+        $this->applyParticipantFilters($query, $request);
+
+        $participants = $query->with('category')->orderBy('id')->get();
+
+        return view('admin.participants-print', [
+            'participants' => $participants,
         ]);
     }
 
@@ -282,29 +284,55 @@ class AdminController extends Controller
     }
 
     /**
+     * Apply search, status, and league filters to a participants query.
+     */
+    private function applyParticipantFilters(Builder $query, Request $request): void
+    {
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $isSqlite = DB::connection()->getDriverName() === 'sqlite';
+
+            $query->where(function (Builder $subQuery) use ($search, $isSqlite): void {
+                $subQuery->where('first_name', 'like', "%{$search}%")
+                    ->orWhere('last_name', 'like', "%{$search}%")
+                    ->orWhere('nick_name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('city', 'like', "%{$search}%")
+                    ->orWhere('skill_categories', 'like', "%{$search}%")
+                    ->orWhereHas('category', function (Builder $categoryQuery) use ($search): void {
+                        $categoryQuery->where('name', 'like', "%{$search}%");
+                    });
+
+                if ($isSqlite) {
+                    $subQuery->orWhereRaw("(first_name || ' ' || last_name) like ?", ["%{$search}%"]);
+                } else {
+                    $subQuery->orWhereRaw("CONCAT(first_name, ' ', last_name) like ?", ["%{$search}%"])
+                        ->orWhereRaw('CAST(skill_categories AS CHAR) like ?', ["%{$search}%"]);
+                }
+
+                if (preg_match('/^#?0*(\d+)$/', $search, $matches)) {
+                    $subQuery->orWhere('id', (int) $matches[1]);
+                }
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', (string) $request->input('status'));
+        }
+
+        if ($request->filled('league_type')) {
+            $query->where('league_type', (string) $request->input('league_type'));
+        }
+    }
+
+    /**
      * Export participants (CSV)
      */
     public function exportParticipants(Request $request)
     {
         $query = Participant::query();
 
-        if ($request->filled('search')) {
-            $search = (string) $request->search;
-            $query->where(function ($subQuery) use ($search) {
-                $subQuery->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('city', 'like', "%{$search}%");
-            });
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', (string) $request->status);
-        }
-
-        if ($request->filled('league_type')) {
-            $query->where('league_type', (string) $request->league_type);
-        }
+        $this->applyParticipantFilters($query, $request);
 
         $participants = $query->orderByDesc('id')->get();
 
@@ -401,7 +429,28 @@ class AdminController extends Controller
             'checkin' => 'nullable|date',
             'checkout' => 'nullable|date',
             'category_id' => 'nullable|exists:categories,id',
+            'passport_picture' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'id_picture' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
         ]);
+
+        $imageFields = [
+            'passport_picture' => ['dir' => 'passports', 'prefix' => 'passport'],
+            'id_picture' => ['dir' => 'ids', 'prefix' => 'id'],
+        ];
+
+        foreach ($imageFields as $field => $config) {
+            if ($request->hasFile($field)) {
+                if ($participant->{$field} && Storage::disk('public')->exists($participant->{$field})) {
+                    Storage::disk('public')->delete($participant->{$field});
+                }
+
+                $file = $request->file($field);
+                $filename = time().'_'.$config['prefix'].'_'.uniqid().'.'.$file->getClientOriginalExtension();
+                $validated[$field] = $file->storeAs($config['dir'], $filename, 'public');
+            } else {
+                unset($validated[$field]);
+            }
+        }
 
         $participant->update($validated);
 

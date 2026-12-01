@@ -38,6 +38,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     // Participants management
     Route::get('/participants', [AdminController::class, 'participants'])->name('participants');
+    Route::get('/participants/print', [AdminController::class, 'printParticipants'])->name('participants.print');
     Route::get('/participants/{id}', [AdminController::class, 'viewParticipant'])->name('participant.view');
     Route::get('/participants/{id}/edit', [AdminController::class, 'editParticipant'])->name('participant.edit');
     Route::patch('/participants/{id}', [AdminController::class, 'updateParticipant'])->name('participant.update');

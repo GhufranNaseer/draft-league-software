@@ -48,7 +48,7 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Search</label>
-                        <input type="text" name="search" class="form-control" placeholder="Search by name, email, or city..." value="{{ request('search') }}">
+                        <input type="text" name="search" class="form-control" placeholder="Search by name, nickname, skills, category..." value="{{ request('search') }}">
                     </div>
                     <div class="col-md-3 mb-3">
                         <label class="form-label">League</label>
@@ -68,12 +68,15 @@
                             <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Rejected</option>
                         </select>
                     </div>
-                    <div class="col-md-3 mb-3 d-flex align-items-end gap-2">
+                    <div class="col-md-5 mb-3 d-flex align-items-end gap-2">
                         <button type="submit" class="btn btn-primary flex-grow-1">
                             <i class="bi bi-search"></i> Search
                         </button>
                         <a href="{{ route('admin.export', request()->query()) }}" class="btn btn-success">
                             <i class="bi bi-download"></i> CSV
+                        </a>
+                        <a href="{{ route('admin.participants.print', request()->query()) }}" target="_blank" class="btn btn-danger">
+                            <i class="bi bi-file-earmark-pdf"></i> PDF
                         </a>
                         <a href="/admin/participants" class="btn btn-secondary">Reset</a>
                     </div>
@@ -92,6 +95,7 @@
                                 <th style="width: 90px;">Photo</th>
                                 <th>Nickname</th>
                                 <th>Name</th>
+                                <th>Skills</th>
                                 <th style="width: 140px;">Status</th>
                                 <th style="width: 170px;">Action</th>
                             </tr>
@@ -101,7 +105,7 @@
                                 <tr>
                                     <td>
                                         <span class="badge text-bg-light border font-monospace px-2 py-1 fs-6">
-                                            #{{ str_pad($participant->id, 4, '0', STR_PAD_LEFT) }}
+                                            {{ str_pad($participant->id, 4, '0', STR_PAD_LEFT) }}
                                         </span>
                                     </td>
                                     <td>
@@ -128,6 +132,18 @@
                                         </small>
                                     </td>
                                     <td>
+                                        @php
+                                            $skillsText = is_array($participant->skill_categories)
+                                                ? collect($participant->skill_categories)->filter()->implode(' / ')
+                                                : trim((string) ($participant->skill_categories ?? ''));
+                                        @endphp
+                                        @if($skillsText !== '')
+                                            <span>{{ $skillsText }}</span>
+                                        @else
+                                            <span class="text-muted">—</span>
+                                        @endif
+                                    </td>
+                                    <td>
                                         <span class="status-badge {{ $participant->status }}">
                                             {{ ucfirst($participant->status) }}
                                         </span>
@@ -142,7 +158,7 @@
                                             <button type="button"
                                                     class="btn btn-primary btn-sm px-3 selection-trigger-btn"
                                                     data-id="{{ $participant->id }}"
-                                                    data-display-id="#{{ str_pad($participant->id, 4, '0', STR_PAD_LEFT) }}"
+                                                    data-display-id="{{ str_pad($participant->id, 4, '0', STR_PAD_LEFT) }}"
                                                     data-name="{{ $participant->full_name }}"
                                                     data-nickname="{{ $participant->nick_name ?? '' }}"
                                                     data-photo="{{ $participant->passport_picture ? asset('storage/' . ltrim($participant->passport_picture, '/')) : '' }}"

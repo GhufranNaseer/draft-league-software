@@ -62,10 +62,6 @@
 </head>
 
 <body>
-    <nav class="navbar navbar-dark app-navbar">
-        <div class="container-fluid"><a class="navbar-brand" href="/">Participant Registration</a></div>
-    </nav>
-
     <div class="container" style="max-width:900px; margin-top:24px;">
         <div class="form-container">
             <div class="form-header">

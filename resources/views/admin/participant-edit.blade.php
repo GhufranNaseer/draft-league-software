@@ -41,9 +41,71 @@
                 <h2><i class="bi bi-pencil-square"></i> Participant Details</h2>
             </div>
             <div class="card-body">
-                <form method="POST" action="{{ route('admin.participant.update', $participant->id) }}">
+                <form method="POST" action="{{ route('admin.participant.update', $participant->id) }}" enctype="multipart/form-data">
                     @csrf
                     @method('PATCH')
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <label class="form-label" for="passportPictureInput">Passport Picture</label>
+                            <div class="d-flex align-items-center gap-3 p-3 border rounded bg-light">
+                                @if($participant->passport_picture)
+                                    <img
+                                        id="passportPreview"
+                                        src="{{ asset('storage/' . ltrim($participant->passport_picture, '/')) }}"
+                                        alt="{{ $participant->full_name }} Passport Photo"
+                                        class="rounded border shadow-sm"
+                                        style="width: 90px; height: 90px; object-fit: cover;"
+                                    >
+                                @else
+                                    <div id="passportPreviewFallback" class="rounded border bg-white d-flex align-items-center justify-content-center text-muted" style="width: 90px; height: 90px;">
+                                        <i class="bi bi-person fs-1"></i>
+                                    </div>
+                                    <img
+                                        id="passportPreview"
+                                        src=""
+                                        alt="Passport Photo Preview"
+                                        class="rounded border shadow-sm d-none"
+                                        style="width: 90px; height: 90px; object-fit: cover;"
+                                    >
+                                @endif
+                                <div class="flex-grow-1">
+                                    <input type="file" class="form-control" id="passportPictureInput" name="passport_picture" accept="image/jpeg,image/png,image/jpg,image/webp">
+                                    <small class="text-muted d-block mt-1">Leave blank to keep current picture (JPG, PNG, WEBP, max 5MB).</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="idPictureInput">CNIC / ID Picture</label>
+                            <div class="d-flex align-items-center gap-3 p-3 border rounded bg-light">
+                                @if($participant->id_picture)
+                                    <img
+                                        id="idPreview"
+                                        src="{{ asset('storage/' . ltrim($participant->id_picture, '/')) }}"
+                                        alt="{{ $participant->full_name }} ID Photo"
+                                        class="rounded border shadow-sm"
+                                        style="width: 90px; height: 90px; object-fit: cover;"
+                                    >
+                                @else
+                                    <div id="idPreviewFallback" class="rounded border bg-white d-flex align-items-center justify-content-center text-muted" style="width: 90px; height: 90px;">
+                                        <i class="bi bi-card-image fs-1"></i>
+                                    </div>
+                                    <img
+                                        id="idPreview"
+                                        src=""
+                                        alt="ID Photo Preview"
+                                        class="rounded border shadow-sm d-none"
+                                        style="width: 90px; height: 90px; object-fit: cover;"
+                                    >
+                                @endif
+                                <div class="flex-grow-1">
+                                    <input type="file" class="form-control" id="idPictureInput" name="id_picture" accept="image/jpeg,image/png,image/jpg,image/webp">
+                                    <small class="text-muted d-block mt-1">Leave blank to keep current ID picture (JPG, PNG, WEBP, max 5MB).</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
                     <div class="row mb-3">
                         <div class="col-md-4">
@@ -180,5 +242,31 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function bindImagePreview(inputId, imgId, fallbackId) {
+            const input = document.getElementById(inputId);
+            const img = document.getElementById(imgId);
+            const fallback = document.getElementById(fallbackId);
+
+            if (!input || !img) {
+                return;
+            }
+
+            input.addEventListener('change', function () {
+                const file = this.files && this.files[0];
+                if (!file) {
+                    return;
+                }
+                img.src = URL.createObjectURL(file);
+                img.classList.remove('d-none');
+                if (fallback) {
+                    fallback.classList.add('d-none');
+                }
+            });
+        }
+
+        bindImagePreview('passportPictureInput', 'passportPreview', 'passportPreviewFallback');
+        bindImagePreview('idPictureInput', 'idPreview', 'idPreviewFallback');
+    </script>
 </body>
 </html>
