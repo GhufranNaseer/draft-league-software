@@ -583,11 +583,18 @@
                                         <p class="mt-2 mb-0">No rounds planned yet. Fill out the form above to generate the league schedule.</p>
                                     </div>
                                 @else
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <h6 class="mb-0 fw-semibold text-muted">Planned Draft Rounds</h6>
+                                        <a href="{{ route('admin.league.setup.print', ['league' => $activeLeagueType]) }}" target="_blank" class="btn btn-danger btn-sm">
+                                            <i class="bi bi-file-earmark-pdf"></i> Export PDF
+                                        </a>
+                                    </div>
                                     <div class="table-responsive">
                                         <table class="table align-middle">
                                             <thead>
                                                 <tr>
                                                     <th style="width:90px;">Round</th>
+                                                    <th style="width:170px;">Category</th>
                                                     <th>Pick Order (First &rarr; Last)</th>
                                                     <th style="width:130px;">Type</th>
                                                     <th style="width:120px;">Status</th>
@@ -603,9 +610,21 @@
                                                         } elseif ($config->round_number === $nextLeagueRoundNumber && $activeRound) {
                                                             $roundStatus = 'active';
                                                         }
+                                                        $roundCategoryInfo = $roundCategoryMap[(int) $config->round_number] ?? ['category' => null, 'index' => null, 'quota' => null];
+                                                        $mappedCategory = $roundCategoryInfo['category'];
                                                     @endphp
                                                     <tr class="{{ $roundStatus === 'active' ? 'table-primary' : ($roundStatus === 'completed' ? 'opacity-50' : '') }}">
                                                         <td class="fw-bold">Round {{ $config->round_number }}</td>
+                                                        <td>
+                                                            @if($mappedCategory)
+                                                                <span class="badge text-bg-info text-dark">{{ $mappedCategory->name }}</span>
+                                                                @if($roundCategoryInfo['index'] && $roundCategoryInfo['quota'])
+                                                                    <small class="text-muted ms-1">({{ $roundCategoryInfo['index'] }}/{{ $roundCategoryInfo['quota'] }})</small>
+                                                                @endif
+                                                            @else
+                                                                <span class="text-muted small">Unassigned</span>
+                                                            @endif
+                                                        </td>
                                                         <td>
                                                             <div class="d-flex flex-wrap gap-1">
                                                                 @foreach($config->team_pick_order as $pos => $teamId)

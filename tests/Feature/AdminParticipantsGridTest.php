@@ -676,4 +676,73 @@ class AdminParticipantsGridTest extends TestCase
             'status' => 'active',
         ]);
     }
+
+    public function test_league_setup_table_displays_category_column_mapped_by_order_and_round_quantity(): void
+    {
+        $role = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $admin->assignRole($role);
+
+        Category::create([
+            'name' => 'Gold',
+            'sort_order' => 1,
+            'round_number' => 4,
+            'quantity' => 1,
+        ]);
+        Category::create([
+            'name' => 'Platinum',
+            'sort_order' => 2,
+            'round_number' => 3,
+            'quantity' => 1,
+        ]);
+
+        $teamA = Team::create([
+            'name' => 'Karachi Kidz',
+            'email' => 'kkidz@example.com',
+            'league_type' => 'male',
+            'max_players' => 8,
+        ]);
+        $teamB = Team::create([
+            'name' => 'Lahore Sultan',
+            'email' => 'lsultan@example.com',
+            'league_type' => 'male',
+            'max_players' => 8,
+        ]);
+
+        for ($r = 1; $r <= 8; $r++) {
+            LeagueRoundConfig::create([
+                'league_type' => 'male',
+                'round_number' => $r,
+                'team_pick_order' => [$teamA->id, $teamB->id],
+            ]);
+        }
+
+        $response = $this->actingAs($admin)->get(route('admin.teams', ['tab' => 'league-setup', 'league' => 'male']));
+        $response->assertStatus(200);
+        $response->assertSeeInOrder(['Round', 'Category', 'Pick Order', 'Type', 'Status', 'Action']);
+        $response->assertSeeInOrder([
+            'Round 1', 'Gold', '(1/4)',
+            'Round 2', 'Gold', '(2/4)',
+            'Round 3', 'Gold', '(3/4)',
+            'Round 4', 'Gold', '(4/4)',
+            'Round 5', 'Platinum', '(1/3)',
+            'Round 6', 'Platinum', '(2/3)',
+            'Round 7', 'Platinum', '(3/3)',
+            'Round 8', 'Unassigned',
+        ]);
+
+        $response->assertSee('Export PDF');
+
+        $printResponse = $this->actingAs($admin)->get(route('admin.league.setup.print', ['league' => 'male']));
+        $printResponse->assertStatus(200);
+        $printResponse->assertSee('Printed on:');
+        $printResponse->assertSeeInOrder(['Round', 'Category', 'Pick Order']);
+        $printResponse->assertSeeInOrder([
+            'Round 1', 'Gold', '(1/4)', '1. Karachi Kidz', '2. Lahore Sultan',
+            'Round 5', 'Platinum', '(1/3)',
+        ]);
+        $printResponse->assertDontSee('<th>Type</th>', false);
+        $printResponse->assertDontSee('<th>Status</th>', false);
+        $printResponse->assertDontSee('<th>Action</th>', false);
+    }
 }

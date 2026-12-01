@@ -77,6 +77,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/drafting-screen/action', [AdminController::class, 'screenAction'])->name('drafting-screen.action');
 
     // League setup
+    Route::get('/league-setup/print', [TeamController::class, 'printLeagueSetup'])->name('league.setup.print');
     Route::post('/league-setup', [TeamController::class, 'saveLeagueSetup'])->name('league.setup.save');
     Route::patch('/league-setup/{roundNumber}', [TeamController::class, 'updateLeagueRound'])->name('league.round.update');
     Route::delete('/league-setup', [TeamController::class, 'clearLeagueSetup'])->name('league.setup.clear');

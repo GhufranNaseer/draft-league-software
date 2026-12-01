@@ -497,11 +497,13 @@ class TeamController extends Controller
         $nextLeagueRoundConfig = $leagueRoundConfigs->firstWhere('round_number', $nextLeagueRoundNumber);
         $teamsById = $teams->keyBy('id');
         $categorySequence = $this->draftService->getCategoryRoundSequenceState($activeLeagueType, $categories);
+        $roundCategoryMap = $this->draftService->getPlannedCategoriesByLeagueRound($activeLeagueType, $leagueRoundConfigs, $categories);
 
         return view('admin.teams', [
             'teams' => $teams,
             'categories' => $categories,
             'categorySequence' => $categorySequence,
+            'roundCategoryMap' => $roundCategoryMap,
             'uncategorizedDraftableParticipants' => $uncategorizedDraftableParticipants,
             'draftedParticipants' => $draftedParticipants,
             'activeRound' => $activeRound,
@@ -1182,6 +1184,43 @@ class TeamController extends Controller
         return redirect()
             ->route('admin.teams', ['tab' => 'league-setup', 'league' => League::defaultSlug()])
             ->with('success', "League '{$league->name}' has been {$statusText} successfully.");
+    }
+
+    /**
+     * Print-friendly / PDF view for the League Setup rounds schedule.
+     */
+    public function printLeagueSetup(Request $request)
+    {
+        $activeLeagueType = $this->normalizeLeagueType((string) $request->query('league', self::LEAGUE_TYPE_MALE));
+        $teamsById = Team::query()
+            ->where('league_type', $activeLeagueType)
+            ->orderBy('name')
+            ->get()
+            ->keyBy('id');
+
+        $categories = Category::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $leagueRoundConfigs = LeagueRoundConfig::query()
+            ->where('league_type', $activeLeagueType)
+            ->orderBy('round_number')
+            ->get();
+
+        $roundCategoryMap = $this->draftService->getPlannedCategoriesByLeagueRound(
+            $activeLeagueType,
+            $leagueRoundConfigs,
+            $categories
+        );
+
+        return view('admin.league-setup-print', [
+            'activeLeagueType' => $activeLeagueType,
+            'activeLeagueLabel' => $this->leagueLabel($activeLeagueType),
+            'teamsById' => $teamsById,
+            'leagueRoundConfigs' => $leagueRoundConfigs,
+            'roundCategoryMap' => $roundCategoryMap,
+        ]);
     }
 
     /**

@@ -126,6 +126,88 @@ class DraftService
         ];
     }
 
+    /**
+     * Map each league round number (active, completed, or planned) to its category
+     * based on completed/active DraftRounds and remaining Category Round Quantities.
+     *
+     * @return array<int, array{category: Category|null, index: int|null, quota: int|null}>
+     */
+    public function getPlannedCategoriesByLeagueRound(
+        string $leagueType,
+        Collection $leagueRoundConfigs,
+        ?Collection $categories = null
+    ): array {
+        $normalizedLeague = $this->normalizeLeagueType($leagueType);
+        $orderedCategories = ($categories ?? Category::query()->orderBy('sort_order')->orderBy('id')->get())
+            ->sortBy([
+                ['sort_order', 'asc'],
+                ['id', 'asc'],
+            ])
+            ->values();
+
+        $existingRoundsByNumber = DraftRound::query()
+            ->with('category')
+            ->where('league_type', $normalizedLeague)
+            ->whereIn('status', ['completed', 'active'])
+            ->orderBy('id')
+            ->get()
+            ->keyBy(fn (DraftRound $round) => (int) $round->round_number);
+
+        $sequenceState = $this->getCategoryRoundSequenceState($normalizedLeague, $orderedCategories);
+
+        $plannedQueue = [];
+        foreach ($orderedCategories as $category) {
+            $seq = $sequenceState['by_category'][(int) $category->id] ?? null;
+            if (! $seq) {
+                continue;
+            }
+            for ($slot = $seq['used'] + 1; $slot <= $seq['quota']; $slot++) {
+                $plannedQueue[] = [
+                    'category' => $category,
+                    'index' => $slot,
+                    'quota' => $seq['quota'],
+                ];
+            }
+        }
+
+        $queueOffset = 0;
+        $existingCategoryCounters = [];
+        $result = [];
+
+        foreach ($leagueRoundConfigs->sortBy('round_number') as $config) {
+            $roundNumber = (int) $config->round_number;
+            $existingRound = $existingRoundsByNumber->get($roundNumber);
+
+            if ($existingRound && $existingRound->category) {
+                $cat = $existingRound->category;
+                $catId = (int) $cat->id;
+                $existingCategoryCounters[$catId] = ($existingCategoryCounters[$catId] ?? 0) + 1;
+                $quota = max(1, (int) ($cat->round_number ?: 1));
+
+                $result[$roundNumber] = [
+                    'category' => $cat,
+                    'index' => $existingCategoryCounters[$catId],
+                    'quota' => $quota,
+                ];
+
+                continue;
+            }
+
+            if (isset($plannedQueue[$queueOffset])) {
+                $result[$roundNumber] = $plannedQueue[$queueOffset];
+                $queueOffset++;
+            } else {
+                $result[$roundNumber] = [
+                    'category' => null,
+                    'index' => null,
+                    'quota' => null,
+                ];
+            }
+        }
+
+        return $result;
+    }
+
     public function isTurnExpired(DraftRound $round): bool
     {
         if ($round->is_paused || ! $round->current_turn_started_at) {
