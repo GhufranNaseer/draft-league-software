@@ -69,6 +69,7 @@
                             <th>Photo</th>
                             <th>Nickname</th>
                             <th>Full Name</th>
+                            <th>Skills</th>
                             <th>Category</th>
                             <th class="text-end">Action</th>
                         </tr>
@@ -90,6 +91,18 @@
                                 </td>
                                 <td><strong>{{ $player->nick_name ?: '-' }}</strong></td>
                                 <td>{{ $player->full_name }}</td>
+                                <td>
+                                    @php $playerSkills = collect($player->skill_categories ?? [])->filter()->values()->all(); @endphp
+                                    @if(count($playerSkills))
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach($playerSkills as $skill)
+                                                <span class="badge text-bg-light border">{{ $skill }}</span>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <small class="text-muted">No specific skills</small>
+                                    @endif
+                                </td>
                                 <td>
                                     <span class="badge text-bg-info text-dark">
                                         {{ $player->category?->name ?: 'Uncategorized' }}

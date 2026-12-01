@@ -154,8 +154,10 @@ class TeamPlayerPanelTest extends TestCase
         $response = $this->actingAs($user)->get(route('team.dashboard'));
         $response->assertStatus(200);
         $response->assertSee('Active Draft Round');
+        $response->assertSeeInOrder(['Photo', 'Nickname', 'Full Name', 'Skills', 'Category', 'Action']);
         $response->assertSee('Fauji');
         $response->assertSee('Fakhar Zaman');
+        $response->assertSee('Batsman');
         $response->assertSee('Platinum');
         $response->assertSee('Pick Player');
     }
