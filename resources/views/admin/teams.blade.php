@@ -297,9 +297,9 @@
                                                 <div class="form-text">Order 1 drafts first</div>
                                             </div>
                                             <div class="col-6">
-                                                <label class="form-label">Round Number</label>
-                                                <input class="form-control" type="number" min="1" name="round_number" placeholder="e.g. 1">
-                                                <div class="form-text">Optional round #</div>
+                                                <label class="form-label">Round Quantity</label>
+                                                <input class="form-control" type="number" min="1" name="round_number" value="1" placeholder="e.g. 1" required>
+                                                <div class="form-text">How many rounds this category runs</div>
                                             </div>
                                         </div>
                                         <div class="mb-3">
@@ -330,6 +330,7 @@
                                                 <tr>
                                                     <th>Order</th>
                                                     <th>Category & Composition</th>
+                                                    <th>Round Quantity</th>
                                                     <th>Quantity / Picks</th>
                                                     <th>Players</th>
                                                     <th>Draft Status</th>
@@ -339,8 +340,9 @@
                                             <tbody>
                                                 @forelse($categories as $category)
                                                     @php
+                                                        $seq = $categorySequence['by_category'][$category->id] ?? ['quota' => $category->round_quantity, 'used' => 0, 'remaining' => $category->round_quantity, 'is_enabled' => true, 'is_completed' => false, 'lock_reason' => null];
                                                         $isCategoryActive = $activeRound && (int) $activeRound->category_id === (int) $category->id;
-                                                        $isCategoryLocked = $activeRound && (int) $activeRound->category_id !== (int) $category->id;
+                                                        $isCategoryLocked = ($activeRound && (int) $activeRound->category_id !== (int) $category->id) || (!$activeRound && !$seq['is_enabled'] && !$seq['is_completed']);
                                                     @endphp
                                                     <tr class="{{ $isCategoryActive ? 'table-success' : ($isCategoryLocked ? 'opacity-75' : '') }}">
                                                         <td>
@@ -349,6 +351,11 @@
                                                         <td>
                                                             <div class="fw-bold">{{ $category->composition }}</div>
                                                             <small class="text-muted">{{ $category->description ?: 'No description' }}</small>
+                                                        </td>
+                                                        <td>
+                                                            <span class="badge text-bg-light border text-dark">
+                                                                {{ $seq['used'] }}/{{ $seq['quota'] }} {{ Str::plural('Round', $seq['quota']) }}
+                                                            </span>
                                                         </td>
                                                         <td>
                                                             <span class="badge text-bg-info text-dark">
@@ -361,9 +368,13 @@
                                                                 <span class="badge text-bg-success">
                                                                     <i class="bi bi-play-circle-fill"></i> Active Round {{ $activeRound->round_number }}
                                                                 </span>
+                                                            @elseif($seq['is_completed'])
+                                                                <span class="badge text-bg-primary">
+                                                                    <i class="bi bi-check-circle-fill"></i> Completed ({{ $seq['used'] }}/{{ $seq['quota'] }})
+                                                                </span>
                                                             @elseif($isCategoryLocked)
-                                                                <span class="badge text-bg-secondary" title="Another category round is currently active">
-                                                                    <i class="bi bi-lock-fill"></i> Locked (Round Active)
+                                                                <span class="badge text-bg-secondary" title="{{ $seq['lock_reason'] ?? 'Another category round is active' }}">
+                                                                    <i class="bi bi-lock-fill"></i> Locked
                                                                 </span>
                                                             @else
                                                                 <a href="{{ route('admin.teams', ['tab' => 'draft', 'category' => $category->id, 'league' => $activeLeagueType]) }}" class="btn btn-sm btn-outline-secondary">
@@ -783,9 +794,9 @@
                                 <div class="form-text">Order 1 drafts first</div>
                             </div>
                             <div class="col-6">
-                                <label class="form-label">Round Number</label>
-                                <input class="form-control" type="number" min="1" id="edit_category_round_number" name="round_number">
-                                <div class="form-text">Optional round #</div>
+                                <label class="form-label">Round Quantity</label>
+                                <input class="form-control" type="number" min="1" id="edit_category_round_number" name="round_number" required>
+                                <div class="form-text">How many rounds this category runs</div>
                             </div>
                         </div>
                         <div class="mb-3">
@@ -868,7 +879,7 @@
             document.getElementById('editCategoryForm').action = '/admin/categories/' + button.dataset.id;
             document.getElementById('edit_category_name').value = button.dataset.name || '';
             document.getElementById('edit_category_order').value = button.dataset.order || '1';
-            document.getElementById('edit_category_round_number').value = button.dataset.roundNumber || '';
+            document.getElementById('edit_category_round_number').value = button.dataset.roundNumber || '1';
             document.getElementById('edit_category_quantity').value = button.dataset.quantity || '1';
             document.getElementById('edit_category_description').value = button.dataset.description || '';
         }

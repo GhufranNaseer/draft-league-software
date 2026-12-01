@@ -403,6 +403,7 @@ class DraftBoard extends Component
 
         $latestSkip = app(DraftService::class)->getLatestSkip($this->leagueType, $activeRound) ?? $this->latestSkip;
         $this->latestSkip = $latestSkip;
+        $categorySequence = app(DraftService::class)->getCategoryRoundSequenceState($this->leagueType, $categories);
 
         return view('livewire.draft-board', [
             'activeRound' => $activeRound,
@@ -413,6 +414,7 @@ class DraftBoard extends Component
             'activeRoundProcessedTeamIds' => $activeRoundProcessedTeamIds,
             'activeRoundRemainingSeconds' => $activeRoundRemainingSeconds,
             'categories' => $categories,
+            'categorySequence' => $categorySequence,
             'uncategorizedDraftableParticipants' => $uncategorizedDraftableParticipants,
             'leagueRoundConfigs' => $leagueRoundConfigs,
             'completedRoundsCount' => $completedRoundsCount,

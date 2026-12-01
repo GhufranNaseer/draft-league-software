@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Events\DraftPlayerPicked;
 use App\Events\DraftTurnChanged;
+use App\Models\Category;
 use App\Models\DraftPick;
 use App\Models\DraftRound;
 use App\Models\DraftSkip;
@@ -12,6 +13,7 @@ use App\Models\Participant;
 use App\Models\Team;
 use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -38,6 +40,90 @@ class DraftService
         return $availableLeagueSlugs->contains($normalizedLeague)
             ? $normalizedLeague
             : (string) $availableLeagueSlugs->first();
+    }
+
+    /**
+     * Compute category selection eligibility based on Draft Order (sort_order)
+     * and Round Quantity (round_number) for the given league.
+     *
+     * @return array{
+     *     active_category_id: int|null,
+     *     all_completed: bool,
+     *     by_category: array<int, array{
+     *         quota: int,
+     *         used: int,
+     *         remaining: int,
+     *         is_completed: bool,
+     *         is_enabled: bool,
+     *         lock_reason: string|null
+     *     }>
+     * }
+     */
+    public function getCategoryRoundSequenceState(string $leagueType, ?Collection $categories = null): array
+    {
+        $normalizedLeague = $this->normalizeLeagueType($leagueType);
+        $orderedCategories = ($categories ?? Category::query()->orderBy('sort_order')->orderBy('id')->get())
+            ->sortBy([
+                ['sort_order', 'asc'],
+                ['id', 'asc'],
+            ])
+            ->values();
+
+        $usedRoundsByCategory = DraftRound::query()
+            ->where('league_type', $normalizedLeague)
+            ->whereIn('status', ['completed', 'active'])
+            ->selectRaw('category_id, COUNT(*) as total_rounds')
+            ->groupBy('category_id')
+            ->pluck('total_rounds', 'category_id')
+            ->map(fn ($count) => (int) $count)
+            ->toArray();
+
+        $activeCategory = null;
+        $byCategory = [];
+
+        foreach ($orderedCategories as $category) {
+            $quota = max(1, (int) ($category->round_number ?: 1));
+            $used = (int) ($usedRoundsByCategory[$category->id] ?? 0);
+            $remaining = max(0, $quota - $used);
+
+            if ($activeCategory === null && $remaining > 0) {
+                $activeCategory = $category;
+            }
+
+            $byCategory[(int) $category->id] = [
+                'quota' => $quota,
+                'used' => $used,
+                'remaining' => $remaining,
+                'is_completed' => $remaining === 0,
+                'is_enabled' => false,
+                'lock_reason' => null,
+            ];
+        }
+
+        $activeCategoryId = $activeCategory ? (int) $activeCategory->id : null;
+        $allCompleted = $orderedCategories->isNotEmpty() && $activeCategoryId === null;
+
+        foreach ($orderedCategories as $category) {
+            $catId = (int) $category->id;
+            $entry = $byCategory[$catId];
+
+            if ($allCompleted || $catId === $activeCategoryId) {
+                $entry['is_enabled'] = true;
+            } elseif ($entry['is_completed']) {
+                $entry['lock_reason'] = "Completed ({$entry['used']}/{$entry['quota']} rounds)";
+            } elseif ($activeCategory !== null) {
+                $activeQuota = $byCategory[$activeCategoryId]['quota'];
+                $entry['lock_reason'] = "Waiting for {$activeCategory->name} ({$byCategory[$activeCategoryId]['used']}/{$activeQuota} rounds)";
+            }
+
+            $byCategory[$catId] = $entry;
+        }
+
+        return [
+            'active_category_id' => $activeCategoryId,
+            'all_completed' => $allCompleted,
+            'by_category' => $byCategory,
+        ];
     }
 
     public function isTurnExpired(DraftRound $round): bool

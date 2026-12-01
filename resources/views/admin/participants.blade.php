@@ -46,17 +46,27 @@
         <div class="filter-section">
             <form method="GET" action="/admin/participants">
                 <div class="row">
-                    <div class="col-md-6 mb-3">
+                    <div class="col-md-4 mb-3">
                         <label class="form-label">Search</label>
                         <input type="text" name="search" class="form-control" placeholder="Search by name, nickname, skills, category..." value="{{ request('search') }}">
                     </div>
-                    <div class="col-md-3 mb-3">
+                    <div class="col-md-2 mb-3">
                         <label class="form-label">League</label>
                         <select name="league_type" class="form-select">
                             <option value="">All Leagues</option>
                             @foreach(($leagues ?? collect()) as $league)
                                 <option value="{{ $league->slug }}" {{ request('league_type') === $league->slug ? 'selected' : '' }}>{{ $league->name }}</option>
                             @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">Filter by Category</label>
+                        <select name="category_id" class="form-select">
+                            <option value="">All Categories</option>
+                            @foreach(($categories ?? collect()) as $category)
+                                <option value="{{ $category->id }}" {{ (string) request('category_id') === (string) $category->id ? 'selected' : '' }}>{{ $category->name }}</option>
+                            @endforeach
+                            <option value="uncategorized" {{ request('category_id') === 'uncategorized' ? 'selected' : '' }}>No Category</option>
                         </select>
                     </div>
                     <div class="col-md-3 mb-3">

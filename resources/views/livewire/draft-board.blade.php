@@ -139,14 +139,38 @@
                                 @endif
                             </div>
                         </div>
+                        @php
+                            $activeSeqCategoryId = $categorySequence['active_category_id'] ?? null;
+                            $activeSeqCategory = $activeSeqCategoryId ? $categories->firstWhere('id', $activeSeqCategoryId) : null;
+                        @endphp
                         <div class="col-lg-4">
                             <label class="form-label">Primary Category</label>
                             <select name="category_id" class="form-select" required>
-                                <option value="">Select category</option>
+                                <option value="" {{ $activeSeqCategoryId ? 'disabled' : '' }}>Select category</option>
                                 @foreach($categories as $category)
-                                    <option value="{{ $category->id }}">{{ $category->composition }}</option>
+                                    @php
+                                        $seq = $categorySequence['by_category'][$category->id] ?? ['quota' => 1, 'used' => 0, 'remaining' => 1, 'is_enabled' => true, 'is_completed' => false, 'lock_reason' => null];
+                                        $isEnabled = (bool) ($seq['is_enabled'] ?? true);
+                                        $isSelected = $activeSeqCategoryId !== null && (int) $category->id === (int) $activeSeqCategoryId;
+                                        $optionSuffix = $seq['is_completed']
+                                            ? " — Completed ({$seq['used']}/{$seq['quota']} rounds)"
+                                            : (! $isEnabled
+                                                ? ' — Locked (Order #'.($category->sort_order ?? 1).')'
+                                                : ' (Round '.($seq['used'] + 1)." of {$seq['quota']})");
+                                    @endphp
+                                    <option
+                                        value="{{ $category->id }}"
+                                        {{ $isEnabled ? '' : 'disabled' }}
+                                        {{ $isSelected ? 'selected' : '' }}
+                                    >{{ $category->composition }}{{ $optionSuffix }}</option>
                                 @endforeach
                             </select>
+                            @if($activeSeqCategory)
+                                @php $activeSeq = $categorySequence['by_category'][$activeSeqCategory->id]; @endphp
+                                <div class="form-text">
+                                    Active in order: <strong>{{ $activeSeqCategory->name }}</strong> ({{ $activeSeq['used'] }}/{{ $activeSeq['quota'] }} rounds done). Other categories stay disabled until this round quantity completes.
+                                </div>
+                            @endif
                         </div>
                         <div class="col-lg-3">
                             <label class="form-label">Allow Also From (Higher)</label>
@@ -159,7 +183,7 @@
                         </div>
                         <div class="col-lg-2">
                             <label class="form-label">Picks Per Team</label>
-                            <input type="number" min="1" name="picks_per_team" class="form-control" value="1" placeholder="Picks per team">
+                            <input type="number" min="1" name="picks_per_team" class="form-control" value="{{ $activeSeqCategory?->quantity ?? 1 }}" placeholder="Picks per team">
                         </div>
                         <div class="col-lg-2">
                             <label class="form-label">Turn Time</label>

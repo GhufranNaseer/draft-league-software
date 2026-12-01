@@ -496,10 +496,12 @@ class TeamController extends Controller
         $nextLeagueRoundNumber = $completedRoundsCount + ($activeRound ? 1 : 0) + 1;
         $nextLeagueRoundConfig = $leagueRoundConfigs->firstWhere('round_number', $nextLeagueRoundNumber);
         $teamsById = $teams->keyBy('id');
+        $categorySequence = $this->draftService->getCategoryRoundSequenceState($activeLeagueType, $categories);
 
         return view('admin.teams', [
             'teams' => $teams,
             'categories' => $categories,
+            'categorySequence' => $categorySequence,
             'uncategorizedDraftableParticipants' => $uncategorizedDraftableParticipants,
             'draftedParticipants' => $draftedParticipants,
             'activeRound' => $activeRound,
@@ -574,6 +576,17 @@ class TeamController extends Controller
             ->all();
 
         $category = Category::findOrFail($validated['category_id']);
+        $categorySequence = $this->draftService->getCategoryRoundSequenceState($leagueType);
+        $activeSequenceCategoryId = $categorySequence['active_category_id'];
+
+        if ($activeSequenceCategoryId !== null && (int) $category->id !== (int) $activeSequenceCategoryId) {
+            $expectedCategory = Category::find($activeSequenceCategoryId);
+            $expectedSeq = $categorySequence['by_category'][$activeSequenceCategoryId] ?? null;
+            $progressText = $expectedSeq ? " ({$expectedSeq['used']}/{$expectedSeq['quota']} rounds completed)" : '';
+
+            return back()->with('error', 'Category '.$category->name.' is locked until '.($expectedCategory?->name ?? 'the previous category').' completes its Round Quantity'.$progressText.'.');
+        }
+
         $picksPerTeam = (int) ($validated['picks_per_team'] ?? ($category->quantity ?: 1));
         $totalPicksPlanned = count($pickOrder) * $picksPerTeam;
 
@@ -1100,11 +1113,11 @@ class TeamController extends Controller
             return false;
         }
 
-        $nextCategory = Category::query()
-            ->where('round_number', $nextRoundNumber)
-            ->first()
-            ?? Category::query()->orderBy('sort_order')->orderBy('id')->skip($nextRoundNumber - 1)->first()
-            ?? Category::find($completedRound->category_id);
+        $categorySequence = $this->draftService->getCategoryRoundSequenceState($leagueType);
+        $nextCategoryIdFromSequence = $categorySequence['active_category_id'];
+        $nextCategory = $nextCategoryIdFromSequence
+            ? Category::find($nextCategoryIdFromSequence)
+            : Category::find($completedRound->category_id);
 
         $nextCategoryId = $nextCategory?->id ?? $completedRound->category_id;
         $nextPicksPerTeam = (int) ($nextCategory?->quantity ?: $completedRound->picks_per_team);

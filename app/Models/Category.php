@@ -27,6 +27,14 @@ class Category extends Model
     }
 
     /**
+     * Get the configured round quantity (how many rounds this category runs).
+     */
+    public function getRoundQuantityAttribute(): int
+    {
+        return max(1, (int) ($this->round_number ?: 1));
+    }
+
+    /**
      * Get the composition label in the format: Gold – Round 1 – Pick 2
      */
     public function getCompositionAttribute(): string

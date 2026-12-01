@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\DraftRound;
+use App\Models\LeagueRoundConfig;
 use App\Models\Participant;
+use App\Models\Team;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -423,5 +426,254 @@ class AdminParticipantsGridTest extends TestCase
         Storage::disk('public')->assertMissing($oldId);
         Storage::disk('public')->assertExists($participant->passport_picture);
         Storage::disk('public')->assertExists($participant->id_picture);
+    }
+
+    public function test_admin_participants_category_filter_dropdown_lists_dynamic_categories_and_filters_with_search(): void
+    {
+        $role = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $admin->assignRole($role);
+
+        $gold = Category::create(['name' => 'Gold', 'sort_order' => 1, 'round_number' => 1, 'quantity' => 2]);
+        $silver = Category::create(['name' => 'Silver', 'sort_order' => 2, 'round_number' => 2, 'quantity' => 2]);
+        $platinum = Category::create(['name' => 'Platinum', 'sort_order' => 3, 'round_number' => 3, 'quantity' => 2]);
+
+        Participant::create([
+            'first_name' => 'Babar',
+            'last_name' => 'Azam',
+            'nick_name' => 'King',
+            'passport_picture' => 'passports/babar-cat.jpg',
+            'id_picture' => 'ids/babar-cat.jpg',
+            'skill_categories' => ['Batsman', 'Right-Handed Batsman'],
+            'city' => 'Lahore',
+            'address' => 'Gaddafi',
+            'mobile' => '+92 300 1234567',
+            'emergency_contact' => '+92 300 7654321',
+            'email' => 'babar-cat@example.com',
+            'dob' => '1994-10-15',
+            'nationality' => 'Pakistan',
+            'league_type' => 'male',
+            'identity' => '35201-1234567-1',
+            'kit_size' => 'large',
+            'shirt_number' => '56',
+            'status' => 'approved',
+            'category_id' => $gold->id,
+        ]);
+
+        Participant::create([
+            'first_name' => 'Rizwan',
+            'last_name' => 'Khan',
+            'nick_name' => 'Rizzi',
+            'passport_picture' => 'passports/rizwan-cat.jpg',
+            'id_picture' => 'ids/rizwan-cat.jpg',
+            'skill_categories' => ['Wicketkeeper', 'Wicketkeeper'],
+            'city' => 'Peshawar',
+            'address' => 'Hayatabad',
+            'mobile' => '+92 300 2223344',
+            'emergency_contact' => '+92 300 5556677',
+            'email' => 'rizwan-cat@example.com',
+            'dob' => '1992-06-01',
+            'nationality' => 'Pakistan',
+            'league_type' => 'male',
+            'identity' => '17301-1112223-1',
+            'kit_size' => 'medium',
+            'shirt_number' => '16',
+            'status' => 'approved',
+            'category_id' => $platinum->id,
+        ]);
+
+        Participant::create([
+            'first_name' => 'Saim',
+            'last_name' => 'Ayub',
+            'nick_name' => 'Saim',
+            'passport_picture' => 'passports/saim-cat.jpg',
+            'id_picture' => 'ids/saim-cat.jpg',
+            'skill_categories' => ['Batsman', 'Left-Handed Batsman'],
+            'city' => 'Karachi',
+            'address' => 'Nazimabad',
+            'mobile' => '+92 300 8889900',
+            'emergency_contact' => '+92 300 7776655',
+            'email' => 'saim-cat@example.com',
+            'dob' => '2002-05-24',
+            'nationality' => 'Pakistan',
+            'league_type' => 'male',
+            'identity' => '42101-1112223-1',
+            'kit_size' => 'large',
+            'shirt_number' => '63',
+            'status' => 'pending',
+            'category_id' => null,
+        ]);
+
+        // Dropdown lists all categories dynamically
+        $indexResponse = $this->actingAs($admin)->get(route('admin.participants'));
+        $indexResponse->assertStatus(200);
+        $indexResponse->assertSee('Filter by Category');
+        $indexResponse->assertSeeInOrder(['All Categories', 'Gold', 'Silver', 'Platinum', 'No Category']);
+
+        // Filter by Platinum category only
+        $platinumResponse = $this->actingAs($admin)->get(route('admin.participants', [
+            'category_id' => $platinum->id,
+            'search' => '',
+            'status' => '',
+            'league_type' => '',
+        ]));
+        $platinumResponse->assertStatus(200);
+        $platinumResponse->assertSee('Rizwan Khan');
+        $platinumResponse->assertDontSee('Babar Azam');
+        $platinumResponse->assertDontSee('Saim Ayub');
+
+        // Combine category dropdown + search query
+        $combinedResponse = $this->actingAs($admin)->get(route('admin.participants', [
+            'category_id' => $gold->id,
+            'search' => 'Lahore',
+        ]));
+        $combinedResponse->assertStatus(200);
+        $combinedResponse->assertSee('Babar Azam');
+        $combinedResponse->assertDontSee('Rizwan Khan');
+
+        // Filter by uncategorized
+        $uncategorizedResponse = $this->actingAs($admin)->get(route('admin.participants', [
+            'category_id' => 'uncategorized',
+        ]));
+        $uncategorizedResponse->assertStatus(200);
+        $uncategorizedResponse->assertSee('Saim Ayub');
+        $uncategorizedResponse->assertDontSee('Babar Azam');
+        $uncategorizedResponse->assertDontSee('Rizwan Khan');
+
+        // Print PDF respects category filter too
+        $printResponse = $this->actingAs($admin)->get(route('admin.participants.print', [
+            'category_id' => $silver->id,
+        ]));
+        $printResponse->assertStatus(200);
+        $printResponse->assertDontSee('Babar Azam');
+        $printResponse->assertDontSee('Rizwan Khan');
+    }
+
+    public function test_primary_category_dropdown_disables_other_categories_until_order_and_round_quantity_complete(): void
+    {
+        $role = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $admin->assignRole($role);
+
+        $platinum = Category::create([
+            'name' => 'Platinum',
+            'sort_order' => 1,
+            'round_number' => 2,
+            'quantity' => 2,
+        ]);
+        $gold = Category::create([
+            'name' => 'Gold',
+            'sort_order' => 2,
+            'round_number' => 1,
+            'quantity' => 1,
+        ]);
+        $silver = Category::create([
+            'name' => 'Silver',
+            'sort_order' => 3,
+            'round_number' => 1,
+            'quantity' => 1,
+        ]);
+
+        $teamA = Team::create([
+            'name' => 'Lahore Qalandars',
+            'email' => 'lq@example.com',
+            'league_type' => 'male',
+            'max_players' => 5,
+        ]);
+        $teamB = Team::create([
+            'name' => 'Karachi Kings',
+            'email' => 'kk@example.com',
+            'league_type' => 'male',
+            'max_players' => 5,
+        ]);
+
+        for ($r = 1; $r <= 4; $r++) {
+            LeagueRoundConfig::create([
+                'league_type' => 'male',
+                'round_number' => $r,
+                'team_pick_order' => [$teamA->id, $teamB->id],
+            ]);
+        }
+
+        // Round 1: Categories UI shows Round Quantity label; only Platinum is enabled in Primary Category
+        $page1 = $this->actingAs($admin)->get(route('admin.teams', ['tab' => 'draft', 'league' => 'male']));
+        $page1->assertStatus(200);
+        $page1->assertSee('Round Quantity');
+        $page1->assertDontSee('Round Number');
+        $page1->assertSee('Platinum – Round 2 – Pick 2 (Round 1 of 2)', false);
+
+        $html1 = $page1->getContent();
+        $this->assertMatchesRegularExpression('/<option\s+value="'.$platinum->id.'"\s+selected\s*>/i', $html1);
+        $this->assertMatchesRegularExpression('/<option\s+value="'.$gold->id.'"\s+disabled/i', $html1);
+        $this->assertMatchesRegularExpression('/<option\s+value="'.$silver->id.'"\s+disabled/i', $html1);
+
+        // Server rejects starting Gold before Platinum completes 2 rounds
+        $blockedStart = $this->actingAs($admin)->post(route('admin.draft.round.start'), [
+            'league_type' => 'male',
+            'category_id' => $gold->id,
+            'picks_per_team' => 1,
+            'turn_time_seconds' => 60,
+        ]);
+        $blockedStart->assertSessionHas('error');
+        $this->assertEquals(0, DraftRound::count());
+
+        // Start & complete Platinum Round 1 (1/2 completed)
+        $this->actingAs($admin)->post(route('admin.draft.round.start'), [
+            'league_type' => 'male',
+            'category_id' => $platinum->id,
+            'picks_per_team' => 2,
+            'turn_time_seconds' => 60,
+        ])->assertSessionHasNoErrors();
+
+        $round1 = DraftRound::firstOrFail();
+        $round1->update(['status' => 'completed', 'completed_at' => now()]);
+
+        // Round 2: Platinum is STILL active (Round 2 of 2); Gold & Silver remain disabled
+        $page2 = $this->actingAs($admin)->get(route('admin.teams', ['tab' => 'draft', 'league' => 'male']));
+        $html2 = $page2->getContent();
+        $page2->assertSee('Platinum – Round 2 – Pick 2 (Round 2 of 2)', false);
+        $this->assertMatchesRegularExpression('/<option\s+value="'.$platinum->id.'"\s+selected\s*>/i', $html2);
+        $this->assertMatchesRegularExpression('/<option\s+value="'.$gold->id.'"\s+disabled/i', $html2);
+        $this->assertMatchesRegularExpression('/<option\s+value="'.$silver->id.'"\s+disabled/i', $html2);
+
+        $this->actingAs($admin)->post(route('admin.draft.round.start'), [
+            'league_type' => 'male',
+            'category_id' => $gold->id,
+            'picks_per_team' => 1,
+            'turn_time_seconds' => 60,
+        ])->assertSessionHas('error');
+
+        // Start & complete Platinum Round 2 (2/2 completed)
+        $this->actingAs($admin)->post(route('admin.draft.round.start'), [
+            'league_type' => 'male',
+            'category_id' => $platinum->id,
+            'picks_per_team' => 2,
+            'turn_time_seconds' => 60,
+        ])->assertSessionHasNoErrors();
+
+        $round2 = DraftRound::latest('id')->firstOrFail();
+        $round2->update(['status' => 'completed', 'completed_at' => now()]);
+
+        // Round 3: Platinum is now Completed & disabled; Gold is now unlocked & selected; Silver still disabled
+        $page3 = $this->actingAs($admin)->get(route('admin.teams', ['tab' => 'draft', 'league' => 'male']));
+        $html3 = $page3->getContent();
+        $this->assertMatchesRegularExpression('/<option\s+value="'.$platinum->id.'"\s+disabled/i', $html3);
+        $this->assertMatchesRegularExpression('/<option\s+value="'.$gold->id.'"\s+selected\s*>/i', $html3);
+        $this->assertMatchesRegularExpression('/<option\s+value="'.$silver->id.'"\s+disabled/i', $html3);
+
+        // Now starting Gold succeeds
+        $this->actingAs($admin)->post(route('admin.draft.round.start'), [
+            'league_type' => 'male',
+            'category_id' => $gold->id,
+            'picks_per_team' => 1,
+            'turn_time_seconds' => 60,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('draft_rounds', [
+            'league_type' => 'male',
+            'round_number' => 3,
+            'category_id' => $gold->id,
+            'status' => 'active',
+        ]);
     }
 }

@@ -56,7 +56,7 @@ class AdminController extends Controller
         return view('admin.participants', [
             'participants' => $participants,
             'leagues' => League::query()->active()->get(),
-            'categories' => Category::all(),
+            'categories' => Category::query()->orderBy('sort_order')->orderBy('id')->get(),
         ]);
     }
 
@@ -323,6 +323,15 @@ class AdminController extends Controller
         if ($request->filled('league_type')) {
             $query->where('league_type', (string) $request->input('league_type'));
         }
+
+        if ($request->filled('category_id')) {
+            $categoryFilter = (string) $request->input('category_id');
+            if ($categoryFilter === 'uncategorized') {
+                $query->whereNull('category_id');
+            } else {
+                $query->where('category_id', (int) $categoryFilter);
+            }
+        }
     }
 
     /**
@@ -482,7 +491,7 @@ class AdminController extends Controller
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
             'sort_order' => $validated['sort_order'] ?? 1,
-            'round_number' => $validated['round_number'] ?? null,
+            'round_number' => $validated['round_number'] ?? 1,
             'quantity' => $validated['quantity'] ?? 1,
         ]);
 
@@ -508,7 +517,7 @@ class AdminController extends Controller
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
             'sort_order' => $validated['sort_order'] ?? ($category->sort_order ?? 1),
-            'round_number' => $validated['round_number'] ?? $category->round_number,
+            'round_number' => $validated['round_number'] ?? ($category->round_number ?? 1),
             'quantity' => $validated['quantity'] ?? ($category->quantity ?? 1),
         ]);
 
