@@ -61,7 +61,7 @@
                             <span class="badge bg-warning text-dark ms-1" x-show="isPaused" style="{{ ($activeRound && $activeRound->is_paused) ? '' : 'display: none;' }}"><i class="bi bi-pause-fill"></i> PAUSED</span>
                         @endif
                     </div>
-                    <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
                         @if($activeRound->is_waiting_for_admin)
                             <button class="btn btn-sm btn-primary fw-bold" wire:click="showTimer({{ $activeRound->id }})" wire:loading.attr="disabled" type="button" id="showTimerBtn">
                                 <i class="bi bi-eye"></i> <span wire:loading.remove wire:target="showTimer">SHOW TIMER</span><span wire:loading wire:target="showTimer">Preparing Next Turn...</span>
@@ -88,6 +88,7 @@
                             @csrf
                             <button class="btn btn-sm btn-outline-danger" type="submit">Close Round</button>
                         </form>
+                        @include('livewire.partials.team-composition-control', ['teams' => $teams])
                         <button class="btn btn-sm btn-info text-white fw-bold" wire:click="showPlayerCard" wire:loading.attr="disabled" type="button" title="Show Picked Player Details Card on Drafting Screen">
                             <i class="bi bi-person-badge"></i> <span wire:loading.remove wire:target="showPlayerCard">Player Details</span><span wire:loading wire:target="showPlayerCard">Showing...</span>
                         </button>
@@ -98,11 +99,12 @@
                 </div>
             </div>
         @else
-            <div class="d-flex align-items-center justify-content-between mb-3 p-2 bg-light rounded border">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 p-2 bg-light rounded border">
                 <span class="text-muted small fw-semibold">
                     <i class="bi bi-display"></i> Live Screen Controls:
                 </span>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    @include('livewire.partials.team-composition-control', ['teams' => $teams])
                     <button class="btn btn-sm btn-info text-white fw-bold" wire:click="showPlayerCard" wire:loading.attr="disabled" type="button" title="Show Picked Player Details Card on Drafting Screen">
                         <i class="bi bi-person-badge"></i> <span wire:loading.remove wire:target="showPlayerCard">Show Player Details</span><span wire:loading wire:target="showPlayerCard">Showing...</span>
                     </button>

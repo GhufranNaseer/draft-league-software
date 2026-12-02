@@ -225,7 +225,7 @@
                     <tbody>
                         @forelse($availablePlayers as $player)
                             @php
-                                $formattedId = str_pad($player->id, 4, '0', STR_PAD_LEFT);
+                                $formattedId = $displayIdMap[$player->id] ?? str_pad($player->id, 4, '0', STR_PAD_LEFT);
                                 $skillsText = is_array($player->skill_categories)
                                     ? collect($player->skill_categories)->filter()->implode(' / ')
                                     : trim((string) ($player->skill_categories ?? ''));

@@ -37,7 +37,7 @@
 
         <!-- Page Header -->
         <div class="page-header">
-            <img src="{{ asset('images/logo.webp') }}" alt="Tournament Logo" class="page-logo">
+            <img src="{{ asset('images/ptpl-Logo.png') }}" alt="PTPL Logo" class="page-logo">
             <h1><i class="bi bi-people"></i> Participants Management</h1>
             <p>View, approve, and manage participant submissions</p>
         </div>
@@ -78,7 +78,7 @@
                             <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Rejected</option>
                         </select>
                     </div>
-                    <div class="col-md-5 mb-3 d-flex align-items-end gap-2">
+                    <div class="col-md-7 mb-3 d-flex flex-wrap align-items-end gap-2">
                         <button type="submit" class="btn btn-primary flex-grow-1">
                             <i class="bi bi-search"></i> Search
                         </button>
@@ -88,6 +88,9 @@
                         <a href="{{ route('admin.participants.print', request()->query()) }}" target="_blank" class="btn btn-danger">
                             <i class="bi bi-file-earmark-pdf"></i> PDF
                         </a>
+                        <button type="button" class="btn btn-warning text-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#importParticipantsModal">
+                            <i class="bi bi-file-earmark-excel"></i> Import Excel
+                        </button>
                         <a href="/admin/participants" class="btn btn-secondary">Reset</a>
                     </div>
                 </div>
@@ -112,10 +115,13 @@
                         </thead>
                         <tbody>
                             @foreach($participants as $participant)
+                                @php
+                                    $formattedParticipantId = $displayIdMap[$participant->id] ?? str_pad($participant->id, 4, '0', STR_PAD_LEFT);
+                                @endphp
                                 <tr>
                                     <td>
                                         <span class="badge text-bg-light border font-monospace px-2 py-1 fs-6">
-                                            {{ str_pad($participant->id, 4, '0', STR_PAD_LEFT) }}
+                                            {{ $formattedParticipantId }}
                                         </span>
                                     </td>
                                     <td>
@@ -168,7 +174,7 @@
                                             <button type="button"
                                                     class="btn btn-primary btn-sm px-3 selection-trigger-btn"
                                                     data-id="{{ $participant->id }}"
-                                                    data-display-id="{{ str_pad($participant->id, 4, '0', STR_PAD_LEFT) }}"
+                                                    data-display-id="{{ $formattedParticipantId }}"
                                                     data-name="{{ $participant->full_name }}"
                                                     data-nickname="{{ $participant->nick_name ?? '' }}"
                                                     data-photo="{{ $participant->passport_picture ? asset('storage/' . ltrim($participant->passport_picture, '/')) : '' }}"
@@ -278,6 +284,58 @@
                 <!-- Hidden Separate Form for Rejection -->
                 <form id="rejectForm" method="POST" action="" style="display: none;">
                     @csrf
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Excel Modal -->
+    <div class="modal fade" id="importParticipantsModal" tabindex="-1" aria-labelledby="importParticipantsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+                <div class="modal-header text-white" style="background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);">
+                    <h5 class="modal-title" id="importParticipantsModalLabel">
+                        <i class="bi bi-file-earmark-excel me-2"></i>Import Participants from Excel / CSV
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="POST" action="{{ route('admin.participants.import') }}" enctype="multipart/form-data">
+                    @csrf
+                    <div class="modal-body p-4">
+                        <div class="alert alert-info small mb-3">
+                            <ul class="mb-0 ps-3">
+                                <li>All imported players start as <strong>Pending</strong> until approved by management.</li>
+                                <li>Default T-shirt profile photo is automatically assigned and CNIC stays blank.</li>
+                                <li>Supports <strong>.xlsx</strong> (Excel) and <strong>.csv</strong> files.</li>
+                            </ul>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="importExcelFile" class="form-label fw-bold">Select Excel / CSV File <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control" id="importExcelFile" name="file" accept=".xlsx,.csv" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="importDefaultLeague" class="form-label fw-bold">Default League (if not specified in sheet)</label>
+                            <select name="default_league_type" id="importDefaultLeague" class="form-select">
+                                @foreach(($leagues ?? collect()) as $league)
+                                    <option value="{{ $league->slug }}" {{ request('league_type') === $league->slug ? 'selected' : '' }}>{{ $league->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <a href="{{ route('admin.participants.import.template') }}" class="btn btn-sm btn-outline-success">
+                                <i class="bi bi-download me-1"></i> Download Sample Excel (.xlsx)
+                            </a>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-upload me-1"></i> Import Players
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </form>
             </div>
         </div>

@@ -39,6 +39,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Participants management
     Route::get('/participants', [AdminController::class, 'participants'])->name('participants');
     Route::get('/participants/print', [AdminController::class, 'printParticipants'])->name('participants.print');
+    Route::post('/participants/import', [AdminController::class, 'importParticipants'])->name('participants.import');
+    Route::get('/participants/import-template', [AdminController::class, 'downloadImportTemplate'])->name('participants.import.template');
     Route::get('/participants/{id}', [AdminController::class, 'viewParticipant'])->name('participant.view');
     Route::get('/participants/{id}/edit', [AdminController::class, 'editParticipant'])->name('participant.edit');
     Route::patch('/participants/{id}', [AdminController::class, 'updateParticipant'])->name('participant.update');

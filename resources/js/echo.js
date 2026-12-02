@@ -23,9 +23,13 @@ const windowPort = (typeof window !== 'undefined' && window.location.port) ? par
 const defaultPort = windowPort || (isHttps ? 443 : 80);
 const metaPort = getMeta('reverb-port');
 const envPort = import.meta.env.VITE_REVERB_PORT;
+const reverbPort = parseInt(metaPort || envPort || 0, 10) || null;
+const isLocalHost = (host === '127.0.0.1' || host === 'localhost' || host === '0.0.0.0');
 
 let currentPort;
-if (windowPort) {
+if (isLocalHost && !isHttps && reverbPort && windowPort && windowPort !== reverbPort) {
+    currentPort = reverbPort;
+} else if (windowPort) {
     currentPort = windowPort;
 } else if (metaPort && parseInt(metaPort, 10) && parseInt(metaPort, 10) !== 8080) {
     currentPort = parseInt(metaPort, 10);

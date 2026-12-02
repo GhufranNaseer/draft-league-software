@@ -40,7 +40,7 @@
         <!-- Header -->
         <div class="d-flex align-items-center justify-content-between mb-4">
             <div>
-                <img src="{{ asset('images/logo.webp') }}" alt="Tournament Logo" class="page-logo">
+                <img src="{{ asset('images/ptpl-Logo.png') }}" alt="PTPL Logo" class="page-logo">
                 <h1 class="text-white mb-2">{{ $participant->first_name }} {{ $participant->last_name }}</h1>
                 <p class="text-white-50">
                     <a href="/admin/participants" class="text-white-50">← Back to Participants</a>
@@ -179,12 +179,16 @@
                     </div>
                     <div class="info-item">
                         <span class="info-label">Identity (Encrypted)</span>
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <span class="info-value" id="identityValue">••••{{ substr($participant->identity, -4) }}</span>
-                            <button type="button" class="btn btn-sm btn-outline-primary" id="identityToggle" onclick="toggleIdentity()">
-                                <i class="bi bi-eye"></i>
-                            </button>
-                        </div>
+                        @if(!empty($participant->identity))
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span class="info-value" id="identityValue">••••{{ substr($participant->identity, -4) }}</span>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="identityToggle" onclick="toggleIdentity()">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        @else
+                            <span class="info-value text-muted">Not provided</span>
+                        @endif
                     </div>
                 </div>
 

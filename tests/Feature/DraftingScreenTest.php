@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Events\DraftPlayerPicked;
 use App\Events\DraftScreenAction;
 use App\Events\DraftTurnChanged;
+use App\Livewire\DraftBoard;
 use App\Models\Category;
 use App\Models\DraftPick;
 use App\Models\DraftRound;
@@ -16,6 +17,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class DraftingScreenTest extends TestCase
@@ -552,5 +554,109 @@ class DraftingScreenTest extends TestCase
 
         $this->assertArrayHasKey('categoryName', $broadcast);
         $this->assertSame('Platinum Category', $broadcast['categoryName']);
+    }
+
+    public function test_drafting_screen_contains_team_composition_elements_and_controller(): void
+    {
+        $admin = $this->createAdminUser();
+        [$round, $teamA] = $this->createDraftSetup();
+
+        $response = $this->actingAs($admin)->get(route('admin.drafting-screen', ['league' => 'male']));
+        $response->assertStatus(200);
+
+        $response->assertSee('id="teamCompositionView"', false);
+        $response->assertSee('id="tcTeamName"', false);
+        $response->assertSee('id="tcSubtitle"', false);
+        $response->assertSee('id="tcGrid"', false);
+        $response->assertSee('id="tcCaptainWrap"', false);
+        $response->assertSee('id="tcCaptainName"', false);
+        $response->assertSee('showTeamCompositionView', false);
+        $response->assertSee('fitTeamComposition', false);
+    }
+
+    public function test_screen_action_endpoint_broadcasts_show_team_composition_with_categories_players_and_captain(): void
+    {
+        Event::fake([DraftScreenAction::class]);
+
+        $admin = $this->createAdminUser();
+        [$round, $teamA, , $participantA] = $this->createDraftSetup();
+
+        $teamA->update(['captain_name' => 'Asad Shah']);
+        app(DraftService::class)->pick($round, $participantA, $teamA->id);
+
+        $response = $this->actingAs($admin)->postJson(route('admin.drafting-screen.action'), [
+            'action' => 'show_team_composition',
+            'league_type' => 'male',
+            'team_id' => $teamA->id,
+        ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'success' => true,
+            'action' => 'show_team_composition',
+        ]);
+
+        Event::assertDispatched(DraftScreenAction::class, function (DraftScreenAction $event) use ($teamA) {
+            if ($event->action !== 'show_team_composition' || $event->leagueType !== 'male') {
+                return false;
+            }
+
+            $payload = $event->payload;
+            $categories = collect($payload['categories'] ?? []);
+            $hasBabar = $categories->contains(fn (array $cat) => in_array('BABAR AZAM', $cat['players'] ?? [], true));
+
+            return ($payload['teamId'] ?? null) === $teamA->id
+                && ($payload['teamName'] ?? null) === 'KARACHI KINGS'
+                && ($payload['captainName'] ?? null) === 'ASAD SHAH'
+                && $hasBabar;
+        });
+    }
+
+    public function test_draft_board_livewire_renders_team_composition_controls_and_broadcasts_selected_team(): void
+    {
+        Event::fake([DraftScreenAction::class]);
+
+        $admin = $this->createAdminUser();
+        [$round, $teamA, $teamB, $participantA] = $this->createDraftSetup();
+
+        $teamB->update(['captain_name' => 'Sarfaraz Ahmed']);
+        app(DraftService::class)->pick($round, $participantA, $teamA->id);
+
+        Livewire::actingAs($admin)
+            ->test(DraftBoard::class, ['leagueType' => 'male'])
+            ->assertSee($teamA->name)
+            ->assertSee($teamB->name)
+            ->assertSee('Show Team Composition')
+            ->set('selectedCompositionTeamId', (string) $teamB->id)
+            ->call('showTeamComposition');
+
+        Event::assertDispatched(DraftScreenAction::class, function (DraftScreenAction $event) use ($teamB) {
+            return $event->action === 'show_team_composition'
+                && $event->leagueType === 'male'
+                && ($event->payload['teamId'] ?? null) === $teamB->id
+                && ($event->payload['captainName'] ?? null) === 'SARFARAZ AHMED';
+        });
+
+        $latest = $this->actingAs($admin)->getJson(route('admin.drafting-screen.latest', ['league' => 'male']));
+        $latest->assertOk();
+        $latest->assertJsonPath('screenAction.action', 'show_team_composition');
+        $latest->assertJsonPath('screenAction.payload.teamId', $teamB->id);
+        $latest->assertJsonPath('screenAction.payload.captainName', 'SARFARAZ AHMED');
+
+        Livewire::actingAs($admin)
+            ->test(DraftBoard::class, ['leagueType' => 'male'])
+            ->call('showRoundClosed');
+
+        $latestAfterClose = $this->actingAs($admin)->getJson(route('admin.drafting-screen.latest', ['league' => 'male']));
+        $latestAfterClose->assertOk();
+        $latestAfterClose->assertJsonPath('screenAction.action', 'show_round_closed');
+
+        Livewire::actingAs($admin)
+            ->test(DraftBoard::class, ['leagueType' => 'male'])
+            ->call('showPlayerCard');
+
+        $latestAfterCard = $this->actingAs($admin)->getJson(route('admin.drafting-screen.latest', ['league' => 'male']));
+        $latestAfterCard->assertOk();
+        $latestAfterCard->assertJsonPath('screenAction.action', 'show_player_card');
     }
 }

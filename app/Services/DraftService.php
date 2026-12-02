@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Events\DraftPlayerPicked;
+use App\Events\DraftScreenAction;
 use App\Events\DraftTurnChanged;
 use App\Models\Category;
 use App\Models\DraftPick;
@@ -14,6 +15,7 @@ use App\Models\Team;
 use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -208,6 +210,76 @@ class DraftService
         return $result;
     }
 
+    /**
+     * Build team composition payload grouped by ordered draft categories for Live Drafting Screen.
+     *
+     * @return array{
+     *     teamId: int,
+     *     teamName: string,
+     *     subtitle: string,
+     *     leagueName: string,
+     *     captainName: string|null,
+     *     categories: array<int, array{id: int, name: string, players: array<int, string>}>
+     * }
+     */
+    public function buildTeamCompositionPayload(Team $team): array
+    {
+        $categories = Category::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['id', 'name']);
+
+        $draftedPlayers = Participant::query()
+            ->where('team_id', $team->id)
+            ->orderBy('drafted_at')
+            ->orderBy('id')
+            ->get(['id', 'first_name', 'last_name', 'category_id']);
+
+        $playersByCategoryId = $draftedPlayers->groupBy(fn (Participant $player) => (int) ($player->category_id ?? 0));
+
+        $categoryBlocks = [];
+        foreach ($categories as $category) {
+            $players = ($playersByCategoryId->get((int) $category->id) ?? collect())
+                ->map(fn (Participant $player) => Str::upper(trim($player->full_name)))
+                ->filter()
+                ->values()
+                ->all();
+
+            $categoryBlocks[] = [
+                'id' => (int) $category->id,
+                'name' => Str::upper(trim($category->name)),
+                'players' => $players,
+            ];
+        }
+
+        $uncategorizedPlayers = ($playersByCategoryId->get(0) ?? collect())
+            ->map(fn (Participant $player) => Str::upper(trim($player->full_name)))
+            ->filter()
+            ->values()
+            ->all();
+
+        if (! empty($uncategorizedPlayers)) {
+            $categoryBlocks[] = [
+                'id' => 0,
+                'name' => 'OTHER',
+                'players' => $uncategorizedPlayers,
+            ];
+        }
+
+        $leagueName = League::query()
+            ->where('slug', $team->league_type)
+            ->value('name');
+
+        return [
+            'teamId' => (int) $team->id,
+            'teamName' => Str::upper(trim($team->name)),
+            'subtitle' => 'PTPL PLAYER DRAFT '.now()->format('Y'),
+            'leagueName' => $leagueName ? Str::upper(trim($leagueName)) : Str::upper((string) $team->league_type),
+            'captainName' => $team->captain_name ? Str::upper(trim($team->captain_name)) : null,
+            'categories' => $categoryBlocks,
+        ];
+    }
+
     public function isTurnExpired(DraftRound $round): bool
     {
         if ($round->is_paused || ! $round->current_turn_started_at) {
@@ -256,6 +328,10 @@ class DraftService
     {
         $freshRound = $round->fresh(['currentTeam']) ?? $round->loadMissing('currentTeam');
 
+        if (! $freshRound->is_paused && ! $freshRound->is_waiting_for_admin) {
+            $this->clearLatestScreenAction((string) $freshRound->league_type);
+        }
+
         try {
             event(new DraftTurnChanged($freshRound, $message, $skippedPick));
         } catch (\Throwable $exception) {
@@ -272,6 +348,10 @@ class DraftService
     {
         $freshPick = $pick->fresh(['participant.category', 'team', 'round']) ?? $pick->loadMissing(['participant.category', 'team', 'round']);
 
+        if ($freshPick->round) {
+            $this->clearLatestScreenAction((string) $freshPick->round->league_type);
+        }
+
         try {
             event(new DraftPlayerPicked($freshPick));
         } catch (\Throwable $exception) {
@@ -282,6 +362,64 @@ class DraftService
                 'error' => $exception->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * Persist and broadcast a remote Live Screen action so both WebSockets and HTTP polling deliver it.
+     *
+     * @param  array<string, mixed>|null  $payload
+     * @return array{leagueType: string, action: string, payload: array<string, mixed>|null, serverTime: string, serverTimeMs: int}
+     */
+    public function dispatchScreenAction(string $leagueType, string $action, ?array $payload = null): array
+    {
+        $normalizedLeague = $this->normalizeLeagueType($leagueType);
+        $event = new DraftScreenAction($normalizedLeague, $action, $payload);
+        $data = $event->broadcastWith();
+
+        Cache::put(
+            $this->screenActionCacheKey($normalizedLeague),
+            $data,
+            now()->addHours(12)
+        );
+
+        try {
+            event($event);
+        } catch (\Throwable $exception) {
+            Log::warning('Draft screen action broadcast failed.', [
+                'league_type' => $normalizedLeague,
+                'action' => $action,
+                'error' => $exception->getMessage(),
+            ]);
+        }
+
+        return $data;
+    }
+
+    /**
+     * Retrieve the latest cached Live Screen action for polling fallback / initial load.
+     *
+     * @return array{leagueType: string, action: string, payload: array<string, mixed>|null, serverTime: string, serverTimeMs: int}|null
+     */
+    public function getLatestScreenAction(string $leagueType): ?array
+    {
+        $normalizedLeague = $this->normalizeLeagueType($leagueType);
+        $action = Cache::get($this->screenActionCacheKey($normalizedLeague));
+
+        return is_array($action) ? $action : null;
+    }
+
+    /**
+     * Clear any cached Live Screen action when drafting advances to an active turn or pick.
+     */
+    public function clearLatestScreenAction(string $leagueType): void
+    {
+        $normalizedLeague = $this->normalizeLeagueType($leagueType);
+        Cache::forget($this->screenActionCacheKey($normalizedLeague));
+    }
+
+    private function screenActionCacheKey(string $normalizedLeague): string
+    {
+        return "draft_screen_action:{$normalizedLeague}";
     }
 
     /**

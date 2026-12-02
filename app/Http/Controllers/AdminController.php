@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Events\DraftScreenAction;
 use App\Models\Category;
 use App\Models\DraftPick;
 use App\Models\DraftRound;
@@ -11,6 +10,7 @@ use App\Models\Participant;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\DraftService;
+use App\Services\ParticipantSpreadsheetService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
+use Throwable;
 
 class AdminController extends Controller
 {
@@ -51,10 +52,11 @@ class AdminController extends Controller
 
         $this->applyParticipantFilters($query, $request);
 
-        $participants = $query->with(['creator', 'category'])->paginate(15)->withQueryString();
+        $participants = $query->with(['creator', 'category'])->orderBy('id')->paginate(15)->withQueryString();
 
         return view('admin.participants', [
             'participants' => $participants,
+            'displayIdMap' => Participant::sequentialDisplayIdMap(),
             'leagues' => League::query()->active()->get(),
             'categories' => Category::query()->orderBy('sort_order')->orderBy('id')->get(),
         ]);
@@ -73,7 +75,65 @@ class AdminController extends Controller
 
         return view('admin.participants-print', [
             'participants' => $participants,
+            'displayIdMap' => Participant::sequentialDisplayIdMap(),
         ]);
+    }
+
+    /**
+     * Download a sample Excel (.xlsx) template for participant import.
+     */
+    public function downloadImportTemplate(ParticipantSpreadsheetService $spreadsheetService)
+    {
+        $path = $spreadsheetService->createSampleXlsx();
+
+        return response()
+            ->download($path, 'participants_import_template.xlsx', [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ])
+            ->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Import participants from an uploaded Excel (.xlsx) or CSV (.csv) file.
+     */
+    public function importParticipants(Request $request, ParticipantSpreadsheetService $spreadsheetService)
+    {
+        $validated = $request->validate([
+            'file' => 'required|file|max:10240',
+            'default_league_type' => ['nullable', 'string', Rule::exists('leagues', 'slug')],
+        ]);
+
+        $uploadedFile = $request->file('file');
+        $extension = strtolower((string) $uploadedFile->getClientOriginalExtension());
+
+        if (! in_array($extension, ['xlsx', 'csv', 'txt'], true)) {
+            return back()->with('error', 'Invalid file format. Please upload an Excel (.xlsx) or CSV (.csv) file.');
+        }
+
+        try {
+            $rows = $spreadsheetService->parseFile($uploadedFile->getRealPath(), $extension);
+
+            if (empty($rows)) {
+                return back()->with('error', 'The uploaded file has no participant rows to import.');
+            }
+
+            $defaultLeagueType = (string) ($validated['default_league_type'] ?? League::defaultSlug());
+            $summary = $spreadsheetService->importRows($rows, $defaultLeagueType);
+        } catch (Throwable $e) {
+            Log::error('Participant Excel import failed', ['error' => $e->getMessage()]);
+
+            return back()->with('error', 'Failed to import participants: '.$e->getMessage());
+        }
+
+        $message = "Imported {$summary['imported']} ".Str::plural('participant', $summary['imported']).' with Pending status.';
+        if ($summary['skipped_duplicates'] > 0) {
+            $message .= " Skipped {$summary['skipped_duplicates']} duplicate email ".Str::plural('row', $summary['skipped_duplicates']).'.';
+        }
+        if ($summary['skipped_empty'] > 0) {
+            $message .= " Skipped {$summary['skipped_empty']} empty ".Str::plural('row', $summary['skipped_empty']).'.';
+        }
+
+        return back()->with('success', $message);
     }
 
     /**
@@ -311,7 +371,10 @@ class AdminController extends Controller
                 }
 
                 if (preg_match('/^#?0*(\d+)$/', $search, $matches)) {
-                    $subQuery->orWhere('id', (int) $matches[1]);
+                    $targetNumber = (int) $matches[1];
+                    $orderedIds = Participant::query()->orderBy('id')->pluck('id')->values();
+                    $mappedDbId = $targetNumber > 0 ? $orderedIds->get($targetNumber - 1) : null;
+                    $subQuery->orWhere('id', (int) ($mappedDbId ?? $targetNumber));
                 }
             });
         }
@@ -708,6 +771,7 @@ class AdminController extends Controller
 
         $formattedPick = $this->formatDraftPickData($latestPick);
         $latestSkip = $draftService->getLatestSkip($leagueType, $activeRound);
+        $initialScreenAction = $draftService->getLatestScreenAction($leagueType);
 
         return view('admin.drafting-screen', [
             'leagueType' => $leagueType,
@@ -716,6 +780,7 @@ class AdminController extends Controller
             'activeRoundData' => $activeRoundData,
             'initialPick' => $formattedPick,
             'latestSkip' => $latestSkip,
+            'initialScreenAction' => $initialScreenAction,
         ]);
     }
 
@@ -789,6 +854,7 @@ class AdminController extends Controller
         $response['stateVersion'] = $serverTimeMs;
         $response['activeRound'] = $activeRoundData;
         $response['latestSkip'] = $latestSkip;
+        $response['screenAction'] = $draftService->getLatestScreenAction($leagueType);
 
         return response()->json($response);
     }
@@ -799,15 +865,29 @@ class AdminController extends Controller
     public function screenAction(Request $request)
     {
         $validated = $request->validate([
-            'action' => 'required|string|in:show_player_card,show_round_closed,toggle_view',
+            'action' => 'required|string|in:show_player_card,show_round_closed,toggle_view,show_team_composition',
             'league_type' => 'nullable|string',
+            'team_id' => 'nullable|integer|exists:teams,id',
         ]);
 
         $draftService = app(DraftService::class);
         $leagueType = $draftService->normalizeLeagueType($validated['league_type'] ?? 'male');
 
         $payload = null;
-        if ($validated['action'] === 'show_round_closed') {
+        if ($validated['action'] === 'show_team_composition') {
+            $team = ! empty($validated['team_id'])
+                ? Team::query()->find((int) $validated['team_id'])
+                : Team::query()->where('league_type', $leagueType)->orderBy('name')->first();
+
+            if (! $team) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No team found for team composition view.',
+                ], 422);
+            }
+
+            $payload = $draftService->buildTeamCompositionPayload($team);
+        } elseif ($validated['action'] === 'show_round_closed') {
             $leagueVariants = [$leagueType];
             if ($leagueType === 'male') {
                 $leagueVariants[] = 'males';
@@ -832,11 +912,7 @@ class AdminController extends Controller
             ];
         }
 
-        try {
-            event(new DraftScreenAction($leagueType, $validated['action'], $payload));
-        } catch (\Throwable $e) {
-            Log::warning('Broadcast failed in AdminController::screenAction: '.$e->getMessage());
-        }
+        $draftService->dispatchScreenAction($leagueType, $validated['action'], $payload);
 
         if ($request->wantsJson()) {
             return response()->json(['success' => true, 'action' => $validated['action']]);

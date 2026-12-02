@@ -81,7 +81,7 @@
     display: none;
   }
   #stage.mode-card #starSvg { display: block !important; }
-  #stage.mode-countdown #starSvg, #stage.mode-skipped #starSvg, #stage.mode-round-closed #starSvg { display: none !important; }
+  #stage.mode-countdown #starSvg, #stage.mode-skipped #starSvg, #stage.mode-round-closed #starSvg, #stage.mode-team-composition #starSvg { display: none !important; }
 
   #starSvg .glow-yellow { filter: drop-shadow(0 0 7px rgba(206,240,70,.35)); }
   #starSvg .glow-white  { filter: drop-shadow(0 0 7px rgba(255,255,255,.95)) drop-shadow(0 0 16px rgba(255,255,255,.6)); }
@@ -139,6 +139,11 @@
     display: flex !important;
     opacity: 1 !important;
     z-index: 100 !important;
+  }
+  #teamCompositionView.view-mode.is-active {
+    display: flex !important;
+    opacity: 1 !important;
+    z-index: 95 !important;
   }
 
   /* =========================================================================
@@ -745,6 +750,155 @@
   @keyframes rcPulse   { 0%,100% { opacity: .35; } 50% { opacity: .95; } }
   @keyframes rcDot     { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
   @keyframes rcSweep   { 0% { opacity: 1; transform: translate3d(-400px,0,0) skewX(-18deg); } 100% { opacity: 1; transform: translate3d(1700px,0,0) skewX(-18deg); } }
+
+  /* =========================================================================
+     TEAM COMPOSITION VIEW (ptpl-background-sidebar.html canvas + squad sheet)
+     ========================================================================= */
+  #teamCompositionView {
+    position: absolute;
+    left: 70px;
+    top: 0;
+    width: 1850px;
+    height: 1080px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 90px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .tc-stage-wrap {
+    width: 100%;
+    max-width: 1480px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transform-origin: center center;
+  }
+  .tc-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 34px;
+  }
+  #tcTeamName {
+    font-family: 'Barlow Condensed', 'Bebas Neue', Impact, sans-serif;
+    font-weight: 800;
+    font-size: 98px;
+    line-height: 0.96;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+    text-transform: uppercase;
+    text-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    margin: 0;
+  }
+  #tcSubtitle {
+    font-family: 'Barlow Condensed', 'Bebas Neue', Impact, sans-serif;
+    font-weight: 700;
+    font-size: 40px;
+    line-height: 1.08;
+    letter-spacing: 0.06em;
+    color: #ffffff;
+    text-transform: uppercase;
+    text-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+    margin-top: 8px;
+  }
+  #tcGrid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 170px;
+    row-gap: 36px;
+    align-items: start;
+    justify-items: center;
+  }
+  #tcGrid.cols-1 {
+    grid-template-columns: minmax(0, 520px);
+    justify-content: center;
+  }
+  #tcGrid.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 72px;
+  }
+  .tc-category {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .tc-pill {
+    width: 100%;
+    min-height: 76px;
+    padding: 12px 28px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #0b2c8f 0%, #071b66 100%);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Barlow Condensed', 'Bebas Neue', Impact, sans-serif;
+    font-weight: 800;
+    font-size: 46px;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    box-sizing: border-box;
+  }
+  .tc-players {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+  }
+  .tc-player {
+    font-family: 'Barlow Condensed', 'Bebas Neue', Impact, sans-serif;
+    font-weight: 700;
+    font-size: 36px;
+    line-height: 1.15;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+    text-transform: uppercase;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.48);
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tc-player.is-empty {
+    opacity: 0.45;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+  #tcCaptainWrap {
+    margin-top: 38px;
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  #tcCaptainWrap.is-hidden {
+    display: none !important;
+  }
+  #teamCompositionView.play .tc-header {
+    animation: tcFadeUp .45s ease-out both;
+  }
+  #teamCompositionView.play .tc-category {
+    animation: tcFadeUp .5s ease-out .1s both;
+  }
+  #teamCompositionView.play #tcCaptainWrap {
+    animation: tcFadeUp .5s ease-out .2s both;
+  }
+  @keyframes tcFadeUp {
+    from { opacity: 0; transform: translate3d(0, 18px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
 </style>
 </head>
 <body>
@@ -1029,6 +1183,26 @@
       </div>
     </div>
   </div>
+
+  <!-- =======================================================================
+       5. TEAM COMPOSITION VIEW (ptpl-background-sidebar.html canvas + squad sheet)
+       Active when admin triggers Show Team Composition for a selected team
+       ======================================================================= -->
+  <div id="teamCompositionView" class="view-mode is-hidden">
+    <div class="tc-stage-wrap" id="tcStageWrap">
+      <div class="tc-header">
+        <h1 id="tcTeamName">TEAM NAME</h1>
+        <div id="tcSubtitle">PTPL PLAYER DRAFT {{ now()->format('Y') }}</div>
+      </div>
+      <div id="tcGrid"></div>
+      <div id="tcCaptainWrap" class="is-hidden">
+        <div class="tc-pill">TEAM CAPTAIN</div>
+        <div class="tc-players">
+          <div class="tc-player" id="tcCaptainName"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -1037,6 +1211,7 @@
   var initialPick = @json($initialPick);
   var initialRound = @json($activeRoundData);
   var initialSkip = @json($latestSkip);
+  var initialScreenAction = @json($initialScreenAction ?? null);
   var currentLeagueType = @json($leagueType);
   var currentPickId = initialPick ? (parseInt(initialPick.pickId, 10) || 0) : 0;
   var pickTransitionCount = 0;
@@ -1046,6 +1221,7 @@
   var latestPickData = initialPick;
   var latestSkipData = initialSkip;
   var showingPickedCard = false;
+  var lastHandledScreenActionMs = 0;
 
   var $ = function (id) { return document.getElementById(id); };
   var NS = 'http://www.w3.org/2000/svg';
@@ -1459,9 +1635,12 @@
     stage.classList.remove('mode-card');
     stage.classList.remove('mode-skipped');
     stage.classList.remove('mode-round-closed');
+    stage.classList.remove('mode-team-composition');
     stage.classList.add('mode-countdown');
     var star = $('starSvg');
     if (star) star.style.display = 'none';
+
+    hideTeamCompositionView();
 
     var sv = $('skippedView');
     if (sv) {
@@ -1483,6 +1662,7 @@
     }
 
     if (countdownView) {
+      countdownView.style.display = '';
       countdownView.classList.remove('is-hidden');
       void countdownView.offsetWidth;
       countdownView.classList.add('is-active');
@@ -1504,9 +1684,12 @@
     stage.classList.remove('mode-countdown');
     stage.classList.remove('mode-skipped');
     stage.classList.remove('mode-round-closed');
+    stage.classList.remove('mode-team-composition');
     stage.classList.add('mode-card');
     var star = $('starSvg');
     if (star) star.style.display = 'block';
+
+    hideTeamCompositionView();
 
     var sv = $('skippedView');
     if (sv) {
@@ -1530,6 +1713,7 @@
     if (digEl) digEl.classList.remove('timer-heartbeat');
 
     if (cardView) {
+      cardView.style.display = '';
       cardView.classList.remove('is-hidden');
       void cardView.offsetWidth;
       cardView.classList.add('is-active');
@@ -1556,10 +1740,13 @@
     stage.classList.remove('mode-countdown');
     stage.classList.remove('mode-card');
     stage.classList.remove('mode-round-closed');
+    stage.classList.remove('mode-team-composition');
     stage.classList.add('mode-skipped');
 
     var star = $('starSvg');
     if (star) star.style.display = 'none';
+
+    hideTeamCompositionView();
 
     var rcView = $('roundClosedView');
     if (rcView) {
@@ -1583,6 +1770,7 @@
 
     var sv = $('skippedView');
     if (sv) {
+      sv.style.display = '';
       sv.classList.remove('is-hidden');
       void sv.offsetWidth;
       sv.classList.add('is-active');
@@ -1680,10 +1868,13 @@
     stage.classList.remove('mode-countdown');
     stage.classList.remove('mode-card');
     stage.classList.remove('mode-skipped');
+    stage.classList.remove('mode-team-composition');
     stage.classList.add('mode-round-closed');
 
     var star = $('starSvg');
     if (star) star.style.display = 'none';
+
+    hideTeamCompositionView();
 
     if (countdownView) {
       countdownView.classList.remove('is-active');
@@ -1737,6 +1928,158 @@
         console.log('[DraftingScreen] Auto-transitioning from Round Closed to Player Details...');
         showCardView(latestPickData);
       }, 15000);
+    }
+  }
+
+  function hideTeamCompositionView() {
+    var tcView = $('teamCompositionView');
+    if (!tcView) return;
+    tcView.classList.remove('is-active', 'play');
+    tcView.classList.add('is-hidden');
+    tcView.style.display = 'none';
+  }
+
+  function fitTeamComposition() {
+    var tcView = $('teamCompositionView');
+    var tcWrap = $('tcStageWrap');
+    if (!tcView || !tcWrap) return;
+    tcWrap.style.transform = '';
+    var availH = Math.max(400, tcView.clientHeight - 72);
+    var availW = Math.max(600, tcView.clientWidth - 180);
+    var contentH = tcWrap.scrollHeight;
+    var contentW = tcWrap.scrollWidth;
+    if (!contentH || !contentW) return;
+    var scale = Math.min(1, availH / contentH, availW / contentW);
+    if (scale < 1) {
+      tcWrap.style.transform = 'scale(' + scale.toFixed(4) + ')';
+    }
+  }
+
+  function showTeamCompositionView(teamData) {
+    currentMode = 'team-composition';
+    showingPickedCard = false;
+
+    if (roundClosedAutoShiftTimer) {
+      clearTimeout(roundClosedAutoShiftTimer);
+      roundClosedAutoShiftTimer = null;
+    }
+
+    stage.classList.remove('mode-countdown');
+    stage.classList.remove('mode-card');
+    stage.classList.remove('mode-skipped');
+    stage.classList.remove('mode-round-closed');
+    stage.classList.add('mode-team-composition');
+
+    var star = $('starSvg');
+    if (star) star.style.display = 'none';
+
+    if (countdownView) {
+      countdownView.classList.remove('is-active');
+      countdownView.classList.add('is-hidden');
+      countdownView.style.display = 'none';
+    }
+    var digEl = $('digits');
+    if (digEl) digEl.classList.remove('timer-heartbeat');
+
+    if (cardView) {
+      cardView.classList.remove('is-active');
+      cardView.classList.add('is-hidden');
+      cardView.style.display = 'none';
+    }
+
+    var sv = $('skippedView');
+    if (sv) {
+      sv.classList.remove('is-active');
+      sv.classList.add('is-hidden');
+      sv.style.display = 'none';
+    }
+
+    var rcView = $('roundClosedView');
+    if (rcView) {
+      rcView.classList.remove('is-active', 'play');
+      rcView.classList.add('is-hidden');
+      rcView.style.display = 'none';
+      rcView.style.opacity = '0';
+    }
+
+    DraftTimer.pause();
+
+    var data = teamData || {};
+    var nameEl = $('tcTeamName');
+    if (nameEl) {
+      nameEl.textContent = (data.teamName || 'TEAM').toString().toUpperCase();
+    }
+
+    var subEl = $('tcSubtitle');
+    if (subEl) {
+      subEl.textContent = (data.subtitle || ('PTPL PLAYER DRAFT ' + new Date().getFullYear())).toString().toUpperCase();
+    }
+
+    var gridEl = $('tcGrid');
+    if (gridEl) {
+      gridEl.innerHTML = '';
+      var categories = Array.isArray(data.categories) ? data.categories : [];
+      gridEl.classList.remove('cols-1', 'cols-3');
+      if (categories.length === 1) {
+        gridEl.classList.add('cols-1');
+      } else if (categories.length > 6) {
+        gridEl.classList.add('cols-3');
+      }
+
+      categories.forEach(function (cat) {
+        var block = document.createElement('div');
+        block.className = 'tc-category';
+
+        var pill = document.createElement('div');
+        pill.className = 'tc-pill';
+        pill.textContent = (cat && cat.name ? cat.name : 'CATEGORY').toString().toUpperCase();
+        block.appendChild(pill);
+
+        var playersList = document.createElement('div');
+        playersList.className = 'tc-players';
+
+        var players = cat && Array.isArray(cat.players) ? cat.players : [];
+        if (players.length === 0) {
+          var emptyLine = document.createElement('div');
+          emptyLine.className = 'tc-player is-empty';
+          emptyLine.textContent = 'NO PICKS YET';
+          playersList.appendChild(emptyLine);
+        } else {
+          players.forEach(function (playerName) {
+            var pLine = document.createElement('div');
+            pLine.className = 'tc-player';
+            pLine.textContent = (playerName || '').toString().toUpperCase();
+            playersList.appendChild(pLine);
+          });
+        }
+
+        block.appendChild(playersList);
+        gridEl.appendChild(block);
+      });
+    }
+
+    var captainWrap = $('tcCaptainWrap');
+    var captainNameEl = $('tcCaptainName');
+    var captainName = data.captainName ? data.captainName.toString().trim().toUpperCase() : '';
+    if (captainWrap && captainNameEl) {
+      if (captainName) {
+        captainNameEl.textContent = captainName;
+        captainWrap.classList.remove('is-hidden');
+      } else {
+        captainNameEl.textContent = '';
+        captainWrap.classList.add('is-hidden');
+      }
+    }
+
+    var tcView = $('teamCompositionView');
+    if (tcView) {
+      tcView.style.display = 'flex';
+      tcView.style.opacity = '1';
+      tcView.style.zIndex = '95';
+      tcView.classList.remove('is-hidden', 'play');
+      void tcView.offsetWidth;
+      tcView.classList.add('is-active', 'play');
+      fitTeamComposition();
     }
   }
 
@@ -2008,7 +2351,9 @@
   }
 
   /* ================= Initial View State Initialization ================= */
-  if (initialRound && initialRound.status === 'active') {
+  if (initialScreenAction && initialScreenAction.action && (!initialRound || initialRound.status !== 'active' || initialRound.isPaused)) {
+    handleScreenAction(initialScreenAction);
+  } else if (initialRound && initialRound.status === 'active') {
     // If active round is waiting for admin after a skipped turn:
     if (initialRound.isWaitingForAdmin) {
       var sInit = initialSkip || {
@@ -2298,6 +2643,19 @@
         return;
       }
 
+      // 2b. Handle cached remote screen action (fallback if WebSocket missed or disconnected)
+      if (data.screenAction && data.screenAction.action) {
+        var saMs = data.screenAction.serverTimeMs ? parseInt(data.screenAction.serverTimeMs, 10) : 0;
+        if (saMs > lastHandledScreenActionMs) {
+          console.log('[DraftingScreen] Recovered screenAction from poll:', data.screenAction.action);
+          handleScreenAction(data.screenAction);
+          if (data.activeRound && data.activeRound.status === 'active') {
+            latestRoundData = data.activeRound;
+          }
+          return;
+        }
+      }
+
       // Handle active round countdown synchronization
       if (data.activeRound && data.activeRound.status === 'active') {
         var ar = data.activeRound;
@@ -2316,13 +2674,13 @@
           return;
         }
 
-        if (showingPickedCard) {
+        if (showingPickedCard || currentMode === 'team-composition' || currentMode === 'round-closed') {
           if (!ar.isPaused) {
             // Next turn resumed
             showingPickedCard = false;
             switchToCountdownView(ar, { source: 'poll' });
           } else {
-            // Keep player card, sync timer in background
+            // Keep current overlay view, sync timer in background
             var totalSec = parseInt(ar.turnTimeSeconds, 10) || 60;
             var rem = ar.remainingSeconds !== undefined && ar.remainingSeconds !== null ? parseInt(ar.remainingSeconds, 10) : totalSec;
             currentTurnKey = buildTurnInstanceKey(ar);
@@ -2401,14 +2759,25 @@
 
   function handleScreenAction(data) {
     if (!data || !data.action) return;
+    var actionMs = data.serverTimeMs ? parseInt(data.serverTimeMs, 10) : 0;
+    if (actionMs > 0 && actionMs <= lastHandledScreenActionMs) {
+      return;
+    }
+    if (actionMs > lastHandledScreenActionMs) {
+      lastHandledScreenActionMs = actionMs;
+    }
+
     if (data.action === 'show_player_card') {
       if (roundClosedAutoShiftTimer) {
         clearTimeout(roundClosedAutoShiftTimer);
         roundClosedAutoShiftTimer = null;
       }
+      showingPickedCard = true;
       showCardView(latestPickData);
     } else if (data.action === 'show_round_closed') {
       showRoundClosedView(data.payload || latestRoundData, { noAutoShift: true });
+    } else if (data.action === 'show_team_composition') {
+      showTeamCompositionView(data.payload || {});
     } else if (data.action === 'toggle_view') {
       toggleViewMode();
     }
@@ -2422,6 +2791,7 @@
     showCardView: showCardView,
     showSkippedView: showSkippedView,
     showRoundClosedView: showRoundClosedView,
+    showTeamCompositionView: showTeamCompositionView,
     switchToCountdown: switchToCountdownView,
     switchToCard: switchToCardView,
     onNewPlayerPicked: onNewPlayerPicked,

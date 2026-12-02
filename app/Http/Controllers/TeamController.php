@@ -388,6 +388,7 @@ class TeamController extends Controller
         return view('activities.index', [
             'activities' => $activities,
             'availablePlayers' => $availablePlayers,
+            'displayIdMap' => Participant::sequentialDisplayIdMap(),
             'teams' => $teams,
             'rounds' => $rounds,
             'categories' => $categories,

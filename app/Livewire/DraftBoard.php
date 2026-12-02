@@ -2,7 +2,6 @@
 
 namespace App\Livewire;
 
-use App\Events\DraftScreenAction;
 use App\Models\Category;
 use App\Models\DraftPick;
 use App\Models\DraftRound;
@@ -22,6 +21,8 @@ class DraftBoard extends Component
     public string $leagueType;
 
     public string $selectedCategoryKey = '';
+
+    public string $selectedCompositionTeamId = '';
 
     public ?array $latestSkip = null;
 
@@ -219,11 +220,7 @@ class DraftBoard extends Component
             abort(403);
         }
 
-        try {
-            event(new DraftScreenAction($this->leagueType, 'show_player_card'));
-        } catch (\Throwable $e) {
-            Log::warning('Broadcast failed in DraftBoard::showPlayerCard: '.$e->getMessage());
-        }
+        app(DraftService::class)->dispatchScreenAction($this->leagueType, 'show_player_card');
     }
 
     public function showRoundClosed(): void
@@ -255,11 +252,27 @@ class DraftBoard extends Component
             'status' => 'CLOSED',
         ];
 
-        try {
-            event(new DraftScreenAction($this->leagueType, 'show_round_closed', $payload));
-        } catch (\Throwable $e) {
-            Log::warning('Broadcast failed in DraftBoard::showRoundClosed: '.$e->getMessage());
+        app(DraftService::class)->dispatchScreenAction($this->leagueType, 'show_round_closed', $payload);
+    }
+
+    public function showTeamComposition(?int $teamId = null): void
+    {
+        if (! auth()->user()?->hasRole('admin')) {
+            abort(403);
         }
+
+        $draftService = app(DraftService::class);
+        $targetTeamId = $teamId ?: (int) $this->selectedCompositionTeamId;
+        $team = $targetTeamId > 0
+            ? Team::query()->where('league_type', $this->leagueType)->find($targetTeamId)
+            : Team::query()->where('league_type', $this->leagueType)->orderBy('name')->first();
+
+        if (! $team) {
+            return;
+        }
+
+        $payload = $draftService->buildTeamCompositionPayload($team);
+        $draftService->dispatchScreenAction($this->leagueType, 'show_team_composition', $payload);
     }
 
     public function tickTurn(int $roundId): void
@@ -312,6 +325,10 @@ class DraftBoard extends Component
             ->get();
 
         $teamsById = $teams->keyBy('id');
+
+        if ($this->selectedCompositionTeamId === '' || ! $teamsById->has((int) $this->selectedCompositionTeamId)) {
+            $this->selectedCompositionTeamId = (string) ($teams->first()?->id ?? '');
+        }
 
         $activeRoundEligibleCategoryIds = [];
         $activeRoundTeamPickCounts = [];

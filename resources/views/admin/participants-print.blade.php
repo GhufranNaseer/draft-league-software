@@ -158,12 +158,13 @@
         <tbody>
             @forelse($participants as $participant)
                 @php
+                    $formattedParticipantId = $displayIdMap[$participant->id] ?? str_pad($participant->id, 4, '0', STR_PAD_LEFT);
                     $skillsText = is_array($participant->skill_categories)
                         ? collect($participant->skill_categories)->filter()->implode(' / ')
                         : trim((string) ($participant->skill_categories ?? ''));
                 @endphp
                 <tr>
-                    <td>{{ str_pad($participant->id, 4, '0', STR_PAD_LEFT) }}</td>
+                    <td>{{ $formattedParticipantId }}</td>
                     <td class="photo-cell">
                         @if($participant->passport_picture)
                             <img

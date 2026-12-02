@@ -8,6 +8,7 @@ use App\Models\LeagueRoundConfig;
 use App\Models\Participant;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\ParticipantSpreadsheetService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -744,5 +745,131 @@ class AdminParticipantsGridTest extends TestCase
         $printResponse->assertDontSee('<th>Type</th>', false);
         $printResponse->assertDontSee('<th>Status</th>', false);
         $printResponse->assertDontSee('<th>Action</th>', false);
+    }
+
+    public function test_participant_ids_renumber_sequentially_without_gaps_after_deletion(): void
+    {
+        $role = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $admin->assignRole($role);
+
+        $created = [];
+        for ($i = 1; $i <= 4; $i++) {
+            $created[$i] = Participant::create([
+                'first_name' => 'Player'.$i,
+                'last_name' => 'Test',
+                'nick_name' => 'Nick'.$i,
+                'passport_picture' => "passports/p{$i}.jpg",
+                'id_picture' => "ids/p{$i}.jpg",
+                'skill_categories' => ['Batsman'],
+                'city' => 'Karachi',
+                'address' => 'Street '.$i,
+                'mobile' => '+92 300 123456'.$i,
+                'emergency_contact' => '+92 300 765432'.$i,
+                'email' => "seq{$i}@example.com",
+                'dob' => '1998-01-01',
+                'nationality' => 'Pakistan',
+                'league_type' => 'male',
+                'identity' => "42101-123456{$i}-1",
+                'kit_size' => 'large',
+                'shirt_number' => (string) $i,
+                'status' => 'approved',
+            ]);
+        }
+
+        // Delete the 3rd participant (0003)
+        $this->actingAs($admin)
+            ->delete(route('admin.participant.delete', $created[3]->id))
+            ->assertRedirect();
+
+        // Remaining 3 participants (DB IDs 1, 2, 4) should render sequentially as 0001, 0002, 0003
+        $gridResponse = $this->actingAs($admin)->get(route('admin.participants'));
+        $gridResponse->assertStatus(200);
+        $gridResponse->assertSeeInOrder(['0001', 'Player1 Test', '0002', 'Player2 Test', '0003', 'Player4 Test']);
+        $gridResponse->assertDontSee('Player3 Test');
+        $gridResponse->assertDontSee('0004');
+
+        // Searching "0003" should locate Player4 Test
+        $searchResponse = $this->actingAs($admin)->get(route('admin.participants', ['search' => '0003']));
+        $searchResponse->assertStatus(200);
+        $searchResponse->assertSee('Player4 Test');
+        $searchResponse->assertDontSee('Player2 Test');
+
+        // Print PDF should also render 0001, 0002, 0003 without gap
+        $printResponse = $this->actingAs($admin)->get(route('admin.participants.print'));
+        $printResponse->assertStatus(200);
+        $printResponse->assertSeeInOrder(['0001', 'Player1 Test', '0002', 'Player2 Test', '0003', 'Player4 Test']);
+        $printResponse->assertDontSee('0004');
+    }
+
+    public function test_admin_can_import_participants_from_excel_and_csv_as_pending_with_tshirt_and_blank_cnic(): void
+    {
+        Storage::fake('public');
+
+        $role = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $admin->assignRole($role);
+
+        // UI shows Import Excel button and modal
+        $indexResponse = $this->actingAs($admin)->get(route('admin.participants'));
+        $indexResponse->assertStatus(200);
+        $indexResponse->assertSee('Import Excel');
+        $indexResponse->assertSee('importParticipantsModal');
+
+        // Sample template downloads cleanly
+        $templateResponse = $this->actingAs($admin)->get(route('admin.participants.import.template'));
+        $templateResponse->assertStatus(200);
+
+        // Import using generated .xlsx file
+        $service = app(ParticipantSpreadsheetService::class);
+        $xlsxPath = $service->createSampleXlsx();
+        $xlsxUpload = new UploadedFile($xlsxPath, 'players.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $importXlsxResponse = $this->actingAs($admin)->post(route('admin.participants.import'), [
+            'file' => $xlsxUpload,
+            'default_league_type' => 'male',
+        ]);
+        @unlink($xlsxPath);
+
+        $importXlsxResponse->assertRedirect();
+        $importXlsxResponse->assertSessionHas('success');
+
+        $importedFromXlsx = Participant::where('email', 'aliraza.sample@example.com')->first();
+        $this->assertNotNull($importedFromXlsx);
+        $this->assertEquals('Ali', $importedFromXlsx->first_name);
+        $this->assertEquals('Raza', $importedFromXlsx->last_name);
+        $this->assertEquals('AliR', $importedFromXlsx->nick_name);
+        $this->assertEquals(['Batsman', 'Right-Handed Batsman'], $importedFromXlsx->skill_categories);
+        $this->assertEquals('pending', $importedFromXlsx->status);
+        $this->assertEquals('', $importedFromXlsx->identity);
+        $this->assertEquals('', $importedFromXlsx->id_picture);
+        $this->assertEquals(ParticipantSpreadsheetService::DEFAULT_TSHIRT_STORAGE_PATH, $importedFromXlsx->passport_picture);
+        Storage::disk('public')->assertExists(ParticipantSpreadsheetService::DEFAULT_TSHIRT_STORAGE_PATH);
+
+        // Import using .csv file with duplicate email + new player with Full Name only
+        $csvContent = implode("\n", [
+            'Name,Nickname,Skills,Mobile,Email,City',
+            'Ali Raza,AliR,Batsman,+92 300 1234567,aliraza.sample@example.com,Karachi',
+            'Usman Khan,UK,Bowler / Left-Arm Fast,+92 311 9998877,usman.import@example.com,Lahore',
+        ]);
+        $csvUpload = UploadedFile::fake()->createWithContent('players.csv', $csvContent);
+
+        $importCsvResponse = $this->actingAs($admin)->post(route('admin.participants.import'), [
+            'file' => $csvUpload,
+            'default_league_type' => 'male',
+        ]);
+
+        $importCsvResponse->assertRedirect();
+        $importCsvResponse->assertSessionHas('success');
+
+        $this->assertEquals(2, Participant::count());
+        $usman = Participant::where('email', 'usman.import@example.com')->first();
+        $this->assertNotNull($usman);
+        $this->assertEquals('Usman', $usman->first_name);
+        $this->assertEquals('Khan', $usman->last_name);
+        $this->assertEquals(['Bowler', 'Left-Arm Fast'], $usman->skill_categories);
+        $this->assertEquals('pending', $usman->status);
+        $this->assertEquals('', $usman->identity);
+        $this->assertEquals(ParticipantSpreadsheetService::DEFAULT_TSHIRT_STORAGE_PATH, $usman->passport_picture);
     }
 }

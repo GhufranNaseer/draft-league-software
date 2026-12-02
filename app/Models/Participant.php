@@ -118,4 +118,21 @@ class Participant extends Model
     {
         return trim((string) $this->first_name.' '.(string) $this->last_name);
     }
+
+    /**
+     * Build a gapless sequential 4-digit display ID map keyed by database ID.
+     *
+     * @return array<int, string>
+     */
+    public static function sequentialDisplayIdMap(): array
+    {
+        $map = [];
+        $ids = static::query()->orderBy('id')->pluck('id');
+
+        foreach ($ids as $index => $participantId) {
+            $map[(int) $participantId] = str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT);
+        }
+
+        return $map;
+    }
 }
