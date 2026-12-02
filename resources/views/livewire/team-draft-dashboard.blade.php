@@ -78,16 +78,12 @@
                         @foreach($draftPoolParticipants as $player)
                             <tr>
                                 <td>
-                                    @if($player->passport_picture)
-                                        <img
-                                            src="{{ asset('storage/' . ltrim($player->passport_picture, '/')) }}"
-                                            alt="{{ $player->full_name }}"
-                                            class="rounded"
-                                            style="width: 48px; height: 48px; object-fit: cover;"
-                                        >
-                                    @else
-                                        <span class="badge text-bg-secondary">No Photo</span>
-                                    @endif
+                                    <img
+                                        src="{{ $player->profile_photo_url }}"
+                                        alt="{{ $player->full_name }}"
+                                        class="rounded"
+                                        style="width: 48px; height: 48px; object-fit: cover;"
+                                    >
                                 </td>
                                 <td><strong>{{ $player->nick_name ?: '-' }}</strong></td>
                                 <td>{{ $player->full_name }}</td>

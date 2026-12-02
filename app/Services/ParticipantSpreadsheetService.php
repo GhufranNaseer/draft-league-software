@@ -16,9 +16,9 @@ use ZipArchive;
 
 class ParticipantSpreadsheetService
 {
-    public const DEFAULT_TSHIRT_PUBLIC_RELATIVE = 'images/default-player-tshirt.png';
+    public const DEFAULT_PROFILE_PUBLIC_RELATIVE = Participant::DEFAULT_PROFILE_PUBLIC_RELATIVE;
 
-    public const DEFAULT_TSHIRT_STORAGE_PATH = 'passports/default-player-tshirt.png';
+    public const DEFAULT_PROFILE_STORAGE_PATH = Participant::DEFAULT_PROFILE_STORAGE_PATH;
 
     /**
      * Parse an uploaded .xlsx or .csv file into normalized associative row arrays.
@@ -69,14 +69,14 @@ class ParticipantSpreadsheetService
     }
 
     /**
-     * Import parsed spreadsheet rows as pending participants with the default T-shirt image.
+     * Import parsed spreadsheet rows as pending participants with the default profile image.
      *
      * @param  array<int, array<string, string>>  $rows
      * @return array{imported: int, skipped_duplicates: int, skipped_empty: int}
      */
     public function importRows(array $rows, string $defaultLeagueType): array
     {
-        $this->ensureDefaultTshirtOnPublicDisk();
+        $this->ensureDefaultProfileOnPublicDisk();
 
         $activeLeagues = League::query()->where('is_active', true)->get();
         $categoriesByLowerName = Category::query()
@@ -151,7 +151,7 @@ class ParticipantSpreadsheetService
                     'first_name' => $firstName,
                     'last_name' => $lastName,
                     'nick_name' => $nickName,
-                    'passport_picture' => self::DEFAULT_TSHIRT_STORAGE_PATH,
+                    'passport_picture' => self::DEFAULT_PROFILE_STORAGE_PATH,
                     'id_picture' => '',
                     'skill_categories' => $skills,
                     'performance' => $performance,
@@ -279,19 +279,19 @@ class ParticipantSpreadsheetService
     }
 
     /**
-     * Ensure the default T-shirt image is copied into public storage disk.
+     * Ensure the default profile image is copied into public storage disk.
      */
-    public function ensureDefaultTshirtOnPublicDisk(): void
+    public function ensureDefaultProfileOnPublicDisk(): void
     {
-        if (Storage::disk('public')->exists(self::DEFAULT_TSHIRT_STORAGE_PATH)) {
+        if (Storage::disk('public')->exists(self::DEFAULT_PROFILE_STORAGE_PATH)) {
             return;
         }
 
-        $sourcePath = public_path(self::DEFAULT_TSHIRT_PUBLIC_RELATIVE);
+        $sourcePath = public_path(self::DEFAULT_PROFILE_PUBLIC_RELATIVE);
         if (is_file($sourcePath)) {
             $contents = file_get_contents($sourcePath);
             if ($contents !== false) {
-                Storage::disk('public')->put(self::DEFAULT_TSHIRT_STORAGE_PATH, $contents);
+                Storage::disk('public')->put(self::DEFAULT_PROFILE_STORAGE_PATH, $contents);
             }
         }
     }

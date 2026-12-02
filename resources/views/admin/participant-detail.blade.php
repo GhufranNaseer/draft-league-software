@@ -122,20 +122,10 @@
 
                     <div class="participant-photo-panel">
                         <span class="info-label">Participant Photo</span>
-                        @php
-                        $participantPhoto = $participant->passport_picture;
-                        @endphp
-                        @if($participantPhoto)
                         <img
-                            src="{{ asset('storage/' . ltrim($participantPhoto, '/')) }}"
+                            src="{{ $participant->profile_photo_url }}"
                             alt="{{ $participant->full_name }}"
                             class="participant-photo">
-                        @else
-                        <div class="participant-photo-placeholder">
-                            <i class="bi bi-person-badge"></i>
-                            <span>No photo uploaded</span>
-                        </div>
-                        @endif
                     </div>
                 </div>
 

@@ -49,26 +49,13 @@
                         <div class="col-md-6 mb-3 mb-md-0">
                             <label class="form-label" for="passportPictureInput">Passport Picture</label>
                             <div class="d-flex align-items-center gap-3 p-3 border rounded bg-light">
-                                @if($participant->passport_picture)
-                                    <img
-                                        id="passportPreview"
-                                        src="{{ asset('storage/' . ltrim($participant->passport_picture, '/')) }}"
-                                        alt="{{ $participant->full_name }} Passport Photo"
-                                        class="rounded border shadow-sm"
-                                        style="width: 90px; height: 90px; object-fit: cover;"
-                                    >
-                                @else
-                                    <div id="passportPreviewFallback" class="rounded border bg-white d-flex align-items-center justify-content-center text-muted" style="width: 90px; height: 90px;">
-                                        <i class="bi bi-person fs-1"></i>
-                                    </div>
-                                    <img
-                                        id="passportPreview"
-                                        src=""
-                                        alt="Passport Photo Preview"
-                                        class="rounded border shadow-sm d-none"
-                                        style="width: 90px; height: 90px; object-fit: cover;"
-                                    >
-                                @endif
+                                <img
+                                    id="passportPreview"
+                                    src="{{ $participant->profile_photo_url }}"
+                                    alt="{{ $participant->full_name }} Passport Photo"
+                                    class="rounded border shadow-sm"
+                                    style="width: 90px; height: 90px; object-fit: cover;"
+                                >
                                 <div class="flex-grow-1">
                                     <input type="file" class="form-control" id="passportPictureInput" name="passport_picture" accept="image/jpeg,image/png,image/jpg,image/webp">
                                     <small class="text-muted d-block mt-1">Leave blank to keep current picture (JPG, PNG, WEBP, max 5MB).</small>

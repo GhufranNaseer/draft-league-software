@@ -116,15 +116,20 @@
                                 <td>{{ $activity->team?->name ?: 'N/A' }}</td>
                                 <td>{{ $activity->participant?->full_name ?: 'N/A' }}</td>
                                 <td>
-                                    @if($activity->participant?->passport_picture)
+                                    @if($activity->participant)
                                         <img
-                                            src="{{ asset('storage/' . ltrim($activity->participant->passport_picture, '/')) }}"
-                                            alt="{{ $activity->participant?->full_name ?: 'Player' }}"
+                                            src="{{ $activity->participant->profile_photo_url }}"
+                                            alt="{{ $activity->participant->full_name ?: 'Player' }}"
                                             class="rounded"
                                             style="width: 44px; height: 44px; object-fit: cover;"
                                         >
                                     @else
-                                        <span class="badge text-bg-secondary">No Photo</span>
+                                        <img
+                                            src="{{ asset(\App\Models\Participant::DEFAULT_PROFILE_PUBLIC_RELATIVE) }}"
+                                            alt="Player"
+                                            class="rounded"
+                                            style="width: 44px; height: 44px; object-fit: cover;"
+                                        >
                                     @endif
                                 </td>
                                 <td>
@@ -243,16 +248,12 @@
                                     <span class="badge text-bg-light border font-monospace">{{ $formattedId }}</span>
                                 </td>
                                 <td>
-                                    @if($player->passport_picture)
-                                        <img
-                                            src="{{ asset('storage/' . ltrim($player->passport_picture, '/')) }}"
-                                            alt="{{ $player->full_name }}"
-                                            class="rounded"
-                                            style="width: 44px; height: 44px; object-fit: cover;"
-                                        >
-                                    @else
-                                        <span class="badge text-bg-secondary">No Photo</span>
-                                    @endif
+                                    <img
+                                        src="{{ $player->profile_photo_url }}"
+                                        alt="{{ $player->full_name }}"
+                                        class="rounded"
+                                        style="width: 44px; height: 44px; object-fit: cover;"
+                                    >
                                 </td>
                                 <td><strong>{{ $player->nick_name ?: '—' }}</strong></td>
                                 <td>{{ $player->full_name }}</td>

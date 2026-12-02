@@ -167,15 +167,11 @@
                 <tr>
                     <td>{{ $formattedParticipantId }}</td>
                     <td class="photo-cell">
-                        @if($participant->passport_picture)
-                            <img
-                                src="{{ asset('storage/' . ltrim($participant->passport_picture, '/')) }}"
-                                alt="{{ $participant->full_name }}"
-                                class="participant-photo"
-                            >
-                        @else
-                            <span>—</span>
-                        @endif
+                        <img
+                            src="{{ $participant->profile_photo_url }}"
+                            alt="{{ $participant->full_name }}"
+                            class="participant-photo"
+                        >
                     </td>
                     <td>{{ $participant->nick_name ?: '—' }}</td>
                     <td>{{ $participant->full_name }}</td>

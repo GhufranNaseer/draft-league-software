@@ -845,8 +845,8 @@ class AdminParticipantsGridTest extends TestCase
         $this->assertEquals('pending', $importedFromXlsx->status);
         $this->assertEquals('', $importedFromXlsx->identity);
         $this->assertEquals('', $importedFromXlsx->id_picture);
-        $this->assertEquals(ParticipantSpreadsheetService::DEFAULT_TSHIRT_STORAGE_PATH, $importedFromXlsx->passport_picture);
-        Storage::disk('public')->assertExists(ParticipantSpreadsheetService::DEFAULT_TSHIRT_STORAGE_PATH);
+        $this->assertEquals(ParticipantSpreadsheetService::DEFAULT_PROFILE_STORAGE_PATH, $importedFromXlsx->passport_picture);
+        Storage::disk('public')->assertExists(ParticipantSpreadsheetService::DEFAULT_PROFILE_STORAGE_PATH);
 
         // Import using .csv file with duplicate email + new player with Full Name only
         $csvContent = implode("\n", [
@@ -872,7 +872,8 @@ class AdminParticipantsGridTest extends TestCase
         $this->assertEquals(['Bowler', 'Left-Arm Fast'], $usman->skill_categories);
         $this->assertEquals('pending', $usman->status);
         $this->assertEquals('', $usman->identity);
-        $this->assertEquals(ParticipantSpreadsheetService::DEFAULT_TSHIRT_STORAGE_PATH, $usman->passport_picture);
+        $this->assertEquals(ParticipantSpreadsheetService::DEFAULT_PROFILE_STORAGE_PATH, $usman->passport_picture);
+        $this->assertStringContainsString('images/default-player-profile.jpg', (new Participant)->profile_photo_url);
     }
 
     public function test_participants_page_renders_responsive_pagination_and_mobile_cards(): void

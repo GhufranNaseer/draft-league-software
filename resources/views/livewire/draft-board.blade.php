@@ -334,16 +334,12 @@
                             @forelse($category->participants as $participant)
                                 <tr>
                                     <td>
-                                        @if($participant->passport_picture)
-                                            <img
-                                                src="{{ asset('storage/' . ltrim($participant->passport_picture, '/')) }}"
-                                                alt="{{ $participant->full_name }}"
-                                                class="rounded"
-                                                style="width: 44px; height: 44px; object-fit: cover;"
-                                            >
-                                        @else
-                                            <span class="badge text-bg-secondary">No Photo</span>
-                                        @endif
+                                        <img
+                                            src="{{ $participant->profile_photo_url }}"
+                                            alt="{{ $participant->full_name }}"
+                                            class="rounded"
+                                            style="width: 44px; height: 44px; object-fit: cover;"
+                                        >
                                     </td>
                                     <td>{{ $participant->full_name }}</td>
                                     <td>{{ $participant->email }}</td>
@@ -438,16 +434,12 @@
                         @forelse($uncategorizedDraftableParticipants as $participant)
                             <tr>
                                 <td>
-                                    @if($participant->passport_picture)
-                                        <img
-                                            src="{{ asset('storage/' . ltrim($participant->passport_picture, '/')) }}"
-                                            alt="{{ $participant->full_name }}"
-                                            class="rounded"
-                                            style="width: 44px; height: 44px; object-fit: cover;"
-                                        >
-                                    @else
-                                        <span class="badge text-bg-secondary">No Photo</span>
-                                    @endif
+                                    <img
+                                        src="{{ $participant->profile_photo_url }}"
+                                        alt="{{ $participant->full_name }}"
+                                        class="rounded"
+                                        style="width: 44px; height: 44px; object-fit: cover;"
+                                    >
                                 </td>
                                 <td>{{ $participant->full_name }}</td>
                                 <td>{{ $participant->email }}</td>

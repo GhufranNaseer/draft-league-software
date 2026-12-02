@@ -117,18 +117,12 @@
                         @forelse($participants as $participant)
                             <tr>
                                 <td>
-                                    @if($participant->passport_picture)
-                                        <img
-                                            src="{{ asset('storage/' . ltrim($participant->passport_picture, '/')) }}"
-                                            alt="{{ $participant->full_name }}"
-                                            class="rounded"
-                                            style="width: 44px; height: 44px; object-fit: cover;"
-                                        >
-                                    @else
-                                        <div class="bg-secondary text-white d-flex align-items-center justify-content-center rounded" style="width: 44px; height: 44px;">
-                                            <i class="bi bi-person"></i>
-                                        </div>
-                                    @endif
+                                    <img
+                                        src="{{ $participant->profile_photo_url }}"
+                                        alt="{{ $participant->full_name }}"
+                                        class="rounded"
+                                        style="width: 44px; height: 44px; object-fit: cover;"
+                                    >
                                 </td>
                                 <td><strong>{{ $participant->nick_name ?: '-' }}</strong></td>
                                 <td>{{ $participant->full_name }}</td>

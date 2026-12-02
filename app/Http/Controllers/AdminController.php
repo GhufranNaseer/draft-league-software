@@ -447,7 +447,7 @@ class AdminController extends Controller
                     ucfirst((string) ($p->league_type ?? 'male')),
                     $p->kit_size,
                     $p->status,
-                    $p->passport_picture ? asset('storage/'.ltrim((string) $p->passport_picture, '/')) : '',
+                    $p->profile_photo_url,
                     $p->created_at->format('Y-m-d H:i:s'),
                 ]);
             }

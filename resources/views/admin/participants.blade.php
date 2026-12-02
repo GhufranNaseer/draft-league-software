@@ -129,18 +129,12 @@
                                         </span>
                                     </td>
                                     <td>
-                                        @if($participant->passport_picture)
-                                            <img
-                                                src="{{ asset('storage/' . ltrim($participant->passport_picture, '/')) }}"
-                                                alt="{{ $participant->full_name }}"
-                                                class="rounded shadow-sm"
-                                                style="width: 65px; height: 65px; object-fit: cover;"
-                                            >
-                                        @else
-                                            <div class="rounded border bg-light d-flex align-items-center justify-content-center text-muted" style="width: 65px; height: 65px;">
-                                                <i class="bi bi-person fs-3"></i>
-                                            </div>
-                                        @endif
+                                        <img
+                                            src="{{ $participant->profile_photo_url }}"
+                                            alt="{{ $participant->full_name }}"
+                                            class="rounded shadow-sm"
+                                            style="width: 65px; height: 65px; object-fit: cover;"
+                                        >
                                     </td>
                                     <td>
                                         <strong>{{ $participant->nick_name ?? '—' }}</strong>
@@ -180,7 +174,7 @@
                                                     data-display-id="{{ $formattedParticipantId }}"
                                                     data-name="{{ $participant->full_name }}"
                                                     data-nickname="{{ $participant->nick_name ?? '' }}"
-                                                    data-photo="{{ $participant->passport_picture ? asset('storage/' . ltrim($participant->passport_picture, '/')) : '' }}"
+                                                    data-photo="{{ $participant->profile_photo_url }}"
                                                     data-status="{{ $participant->status }}"
                                                     data-category-id="{{ $participant->category_id ?? '' }}"
                                                     data-league="{{ ucfirst((string) ($participant->league_type ?? 'male')) }}"
@@ -217,17 +211,11 @@
                         <article class="participant-mobile-card">
                             <div class="pmc-top">
                                 <div class="pmc-identity">
-                                    @if($participant->passport_picture)
-                                        <img
-                                            src="{{ asset('storage/' . ltrim($participant->passport_picture, '/')) }}"
-                                            alt="{{ $participant->full_name }}"
-                                            class="pmc-photo shadow-sm"
-                                        >
-                                    @else
-                                        <div class="pmc-photo-placeholder border bg-light d-flex align-items-center justify-content-center text-muted">
-                                            <i class="bi bi-person fs-3"></i>
-                                        </div>
-                                    @endif
+                                    <img
+                                        src="{{ $participant->profile_photo_url }}"
+                                        alt="{{ $participant->full_name }}"
+                                        class="pmc-photo shadow-sm"
+                                    >
 
                                     <div class="pmc-meta">
                                         <div class="pmc-name">
@@ -265,7 +253,7 @@
                                         data-display-id="{{ $formattedParticipantId }}"
                                         data-name="{{ $participant->full_name }}"
                                         data-nickname="{{ $participant->nick_name ?? '' }}"
-                                        data-photo="{{ $participant->passport_picture ? asset('storage/' . ltrim($participant->passport_picture, '/')) : '' }}"
+                                        data-photo="{{ $participant->profile_photo_url }}"
                                         data-status="{{ $participant->status }}"
                                         data-category-id="{{ $participant->category_id ?? '' }}"
                                         data-league="{{ ucfirst((string) ($participant->league_type ?? 'male')) }}"
@@ -390,7 +378,7 @@
                         <div class="alert alert-info small mb-3">
                             <ul class="mb-0 ps-3">
                                 <li>All imported players start as <strong>Pending</strong> until approved by management.</li>
-                                <li>Default T-shirt profile photo is automatically assigned and CNIC stays blank.</li>
+                                <li>Default profile photo is automatically assigned and CNIC stays blank.</li>
                                 <li>Supports <strong>.xlsx</strong> (Excel) and <strong>.csv</strong> files.</li>
                             </ul>
                         </div>

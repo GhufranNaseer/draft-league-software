@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class Participant extends Model
 {
+    public const DEFAULT_PROFILE_PUBLIC_RELATIVE = 'images/default-player-profile.jpg';
+
+    public const DEFAULT_PROFILE_STORAGE_PATH = 'passports/default-player-profile.jpg';
+
     protected $table = 'participants';
 
     protected $fillable = [
@@ -117,6 +121,24 @@ class Participant extends Model
     public function getFullNameAttribute(): string
     {
         return trim((string) $this->first_name.' '.(string) $this->last_name);
+    }
+
+    /**
+     * Resolve the profile photo URL, falling back to the default player image when missing.
+     */
+    public function getProfilePhotoUrlAttribute(): string
+    {
+        $path = trim((string) ($this->passport_picture ?? ''));
+
+        if ($path === '' || $path === 'passports/default-player-tshirt.png') {
+            return asset(self::DEFAULT_PROFILE_PUBLIC_RELATIVE);
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/')) {
+            return $path;
+        }
+
+        return asset('storage/'.ltrim($path, '/'));
     }
 
     /**
