@@ -58,8 +58,9 @@ class AdminParticipantsGridTest extends TestCase
         $response->assertDontSee('#'.$expectedId);
         $response->assertSee('Babar Azam');
         $response->assertSee('King');
-        $response->assertSeeInOrder(['Name', 'Skills', 'Status']);
+        $response->assertSeeInOrder(['Name', 'Skills', 'City', 'Status']);
         $response->assertSee('Batsman / Right-Handed Batsman');
+        $response->assertSee('Lahore');
         $response->assertSee('Selection');
         $response->assertSee('selectionModal');
         $response->assertSee('Select Player Category');
@@ -329,13 +330,14 @@ class AdminParticipantsGridTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Printed on:');
-        $response->assertSeeInOrder(['ID', 'Photo', 'Nickname', 'Name', 'Skills', 'Status']);
+        $response->assertSeeInOrder(['ID', 'Photo', 'Nickname', 'Name', 'Skills', 'City', 'Status']);
         $expectedPrintId = str_pad($babar->id, 4, '0', STR_PAD_LEFT);
         $response->assertSee($expectedPrintId);
         $response->assertDontSee('#'.$expectedPrintId);
         $response->assertSee('King');
         $response->assertSee('Babar Azam');
         $response->assertSee('Batsman / Right-Handed Batsman');
+        $response->assertSee('Lahore');
         $response->assertSee('Approved');
         $response->assertSee('(Gold)');
         $response->assertDontSee('Shaheen Afridi');
@@ -871,5 +873,47 @@ class AdminParticipantsGridTest extends TestCase
         $this->assertEquals('pending', $usman->status);
         $this->assertEquals('', $usman->identity);
         $this->assertEquals(ParticipantSpreadsheetService::DEFAULT_TSHIRT_STORAGE_PATH, $usman->passport_picture);
+    }
+
+    public function test_participants_page_renders_responsive_pagination_and_mobile_cards(): void
+    {
+        $role = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $admin->assignRole($role);
+
+        $category = Category::firstOrCreate(['name' => 'Gold'], ['sort_order' => 1, 'quantity' => 1]);
+
+        foreach (range(1, 20) as $index) {
+            Participant::create([
+                'first_name' => 'Player'.$index,
+                'last_name' => 'One',
+                'nick_name' => 'Nick'.$index,
+                'passport_picture' => 'passports/p'.$index.'.jpg',
+                'id_picture' => 'ids/p'.$index.'.jpg',
+                'skill_categories' => ['All Rounder'],
+                'city' => 'Karachi',
+                'address' => 'Clifton',
+                'mobile' => '+92 300 1000'.str_pad((string) $index, 3, '0', STR_PAD_LEFT),
+                'emergency_contact' => '+92 300 2000'.str_pad((string) $index, 3, '0', STR_PAD_LEFT),
+                'email' => "resp-player-{$index}@example.com",
+                'dob' => '1997-01-01',
+                'nationality' => 'Pakistan',
+                'league_type' => 'male',
+                'identity' => '42101-1000'.str_pad((string) $index, 3, '0', STR_PAD_LEFT).'-1',
+                'kit_size' => 'medium',
+                'shirt_number' => (string) $index,
+                'status' => 'approved',
+                'category_id' => $category->id,
+            ]);
+        }
+
+        $response = $this->actingAs($admin)->get(route('admin.participants'));
+
+        $response->assertStatus(200);
+        $response->assertSee('name="viewport" content="width=device-width, initial-scale=1"', false);
+        $response->assertSee('participant-mobile-card', false);
+        $response->assertSee('tablet-skills-inline', false);
+        $response->assertSee('responsive-pagination', false);
+        $response->assertSee('width="14" height="14"', false);
     }
 }

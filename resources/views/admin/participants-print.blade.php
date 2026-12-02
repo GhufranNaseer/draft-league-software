@@ -152,6 +152,7 @@
                 <th>Nickname</th>
                 <th>Name</th>
                 <th>Skills</th>
+                <th>City</th>
                 <th>Status</th>
             </tr>
         </thead>
@@ -179,6 +180,7 @@
                     <td>{{ $participant->nick_name ?: '—' }}</td>
                     <td>{{ $participant->full_name }}</td>
                     <td>{{ $skillsText !== '' ? $skillsText : '—' }}</td>
+                    <td>{{ $participant->city ?: '—' }}</td>
                     <td>
                         {{ ucfirst($participant->status) }}
                         @if($participant->category)
@@ -188,7 +190,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6" class="empty-row">No participants found.</td>
+                    <td colspan="7" class="empty-row">No participants found.</td>
                 </tr>
             @endforelse
         </tbody>

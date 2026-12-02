@@ -32,12 +32,12 @@
             <ul class="navbar-nav ms-auto">
                 @if($user && $user->isAdmin())
                     <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">
+                        <a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif href="{{ route('admin.dashboard') }}">
                             <i class="bi bi-house"></i> Dashboard
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('admin.participants') || request()->routeIs('admin.participant.*') ? 'active' : '' }}" href="{{ route('admin.participants') }}">
+                        <a class="nav-link {{ request()->routeIs('admin.participants') || request()->routeIs('admin.participant.*') ? 'active' : '' }}" @if(request()->routeIs('admin.participants') || request()->routeIs('admin.participant.*')) aria-current="page" @endif href="{{ route('admin.participants') }}">
                             <i class="bi bi-people"></i> Participants
                         </a>
                     </li>

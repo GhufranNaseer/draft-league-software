@@ -35,13 +35,49 @@
     background-color: rgba(255, 255, 255, 0.14);
 }
 
-.app-navbar .nav-link.active {
+.app-navbar .nav-link.active,
+.app-navbar .nav-link[aria-current="page"] {
     color: var(--app-navbar-text-active);
     background-color: rgba(255, 255, 255, 0.2);
 }
 
 .app-navbar .navbar-toggler {
     border-color: rgba(255, 255, 255, 0.35);
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 991.98px) {
+    .app-navbar .navbar-collapse {
+        padding-top: 0.65rem;
+        padding-bottom: 0.25rem;
+    }
+
+    .app-navbar .navbar-nav {
+        gap: 0.25rem;
+    }
+
+    .app-navbar .navbar-nav .nav-link {
+        margin-left: 0;
+        padding: 0.55rem 0.75rem;
+        min-height: 40px;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        width: 100%;
+    }
+
+    .app-navbar .navbar-nav form#logout-form {
+        display: block !important;
+        width: 100%;
+    }
+
+    .app-navbar .navbar-nav form#logout-form .nav-link {
+        text-align: left;
+    }
 }
 
 .app-navbar .btn.btn-outline-light {

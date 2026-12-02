@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Participants - Admin Panel</title>
     @include('partials.head-favicon')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/admin-participants.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/navbar.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/admin-participants.css') }}?v={{ @filemtime(public_path('assets/css/admin-participants.css')) ?: time() }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/navbar.css') }}?v={{ @filemtime(public_path('assets/css/navbar.css')) ?: time() }}">
 </head>
 <body>
     @include('partials.portal-navbar')
@@ -46,11 +46,11 @@
         <div class="filter-section">
             <form method="GET" action="/admin/participants">
                 <div class="row">
-                    <div class="col-md-4 mb-3">
+                    <div class="col-12 col-md-12 col-lg-4 mb-3">
                         <label class="form-label">Search</label>
                         <input type="text" name="search" class="form-control" placeholder="Search by name, nickname, skills, category..." value="{{ request('search') }}">
                     </div>
-                    <div class="col-md-2 mb-3">
+                    <div class="col-12 col-md-6 col-lg-2 mb-3">
                         <label class="form-label">League</label>
                         <select name="league_type" class="form-select">
                             <option value="">All Leagues</option>
@@ -59,7 +59,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-3 mb-3">
+                    <div class="col-12 col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Filter by Category</label>
                         <select name="category_id" class="form-select">
                             <option value="">All Categories</option>
@@ -69,7 +69,7 @@
                             <option value="uncategorized" {{ request('category_id') === 'uncategorized' ? 'selected' : '' }}>No Category</option>
                         </select>
                     </div>
-                    <div class="col-md-3 mb-3">
+                    <div class="col-12 col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Filter by Status</label>
                         <select name="status" class="form-select">
                             <option value="">All Status</option>
@@ -78,8 +78,8 @@
                             <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Rejected</option>
                         </select>
                     </div>
-                    <div class="col-md-7 mb-3 d-flex flex-wrap align-items-end gap-2">
-                        <button type="submit" class="btn btn-primary flex-grow-1">
+                    <div class="col-12 col-lg-7 mb-1 d-flex flex-wrap align-items-end gap-2 filter-actions">
+                        <button type="submit" class="btn btn-primary flex-grow-1 filter-search-btn">
                             <i class="bi bi-search"></i> Search
                         </button>
                         <a href="{{ route('admin.export', request()->query()) }}" class="btn btn-success">
@@ -100,15 +100,16 @@
         <!-- Table -->
         @if($participants->count() > 0)
             <div class="table-container">
-                <div class="table-responsive">
-                    <table class="table align-middle">
+                <div class="table-responsive d-none d-md-block">
+                    <table class="table align-middle participants-table">
                         <thead>
                             <tr>
                                 <th style="width: 100px;">ID</th>
                                 <th style="width: 90px;">Photo</th>
                                 <th>Nickname</th>
                                 <th>Name</th>
-                                <th>Skills</th>
+                                <th class="col-skills">Skills</th>
+                                <th>City</th>
                                 <th style="width: 140px;">Status</th>
                                 <th style="width: 170px;">Action</th>
                             </tr>
@@ -117,6 +118,9 @@
                             @foreach($participants as $participant)
                                 @php
                                     $formattedParticipantId = $displayIdMap[$participant->id] ?? str_pad($participant->id, 4, '0', STR_PAD_LEFT);
+                                    $skillsText = is_array($participant->skill_categories)
+                                        ? collect($participant->skill_categories)->filter()->implode(' / ')
+                                        : trim((string) ($participant->skill_categories ?? ''));
                                 @endphp
                                 <tr>
                                     <td>
@@ -146,19 +150,18 @@
                                         <small class="text-muted">
                                             <i class="bi bi-geo-alt"></i> {{ $participant->city }} | {{ ucfirst((string) ($participant->league_type ?? 'male')) }}
                                         </small>
+                                        @if($skillsText !== '')
+                                            <div class="tablet-skills-inline">{{ $skillsText }}</div>
+                                        @endif
                                     </td>
-                                    <td>
-                                        @php
-                                            $skillsText = is_array($participant->skill_categories)
-                                                ? collect($participant->skill_categories)->filter()->implode(' / ')
-                                                : trim((string) ($participant->skill_categories ?? ''));
-                                        @endphp
+                                    <td class="col-skills">
                                         @if($skillsText !== '')
                                             <span>{{ $skillsText }}</span>
                                         @else
                                             <span class="text-muted">—</span>
                                         @endif
                                     </td>
+                                    <td>{{ $participant->city ?: '—' }}</td>
                                     <td>
                                         <span class="status-badge {{ $participant->status }}">
                                             {{ ucfirst($participant->status) }}
@@ -202,10 +205,92 @@
                     </table>
                 </div>
 
+                <!-- Mobile Card View (< 768px) -->
+                <div class="d-md-none participants-mobile-cards">
+                    @foreach($participants as $participant)
+                        @php
+                            $formattedParticipantId = $displayIdMap[$participant->id] ?? str_pad($participant->id, 4, '0', STR_PAD_LEFT);
+                            $skillsText = is_array($participant->skill_categories)
+                                ? collect($participant->skill_categories)->filter()->implode(' / ')
+                                : trim((string) ($participant->skill_categories ?? ''));
+                        @endphp
+                        <article class="participant-mobile-card">
+                            <div class="pmc-top">
+                                <div class="pmc-identity">
+                                    @if($participant->passport_picture)
+                                        <img
+                                            src="{{ asset('storage/' . ltrim($participant->passport_picture, '/')) }}"
+                                            alt="{{ $participant->full_name }}"
+                                            class="pmc-photo shadow-sm"
+                                        >
+                                    @else
+                                        <div class="pmc-photo-placeholder border bg-light d-flex align-items-center justify-content-center text-muted">
+                                            <i class="bi bi-person fs-3"></i>
+                                        </div>
+                                    @endif
+
+                                    <div class="pmc-meta">
+                                        <div class="pmc-name">
+                                            {{ $participant->full_name }}
+                                            @if(!empty($participant->nick_name))
+                                                <span class="pmc-nickname">({{ $participant->nick_name }})</span>
+                                            @endif
+                                        </div>
+                                        <div class="pmc-location">
+                                            <span class="badge text-bg-light border font-monospace me-1">{{ $formattedParticipantId }}</span>
+                                            <i class="bi bi-geo-alt"></i> {{ $participant->city ?: '—' }} | {{ ucfirst((string) ($participant->league_type ?? 'male')) }}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="pmc-status-col">
+                                    <span class="status-badge {{ $participant->status }}">
+                                        {{ ucfirst($participant->status) }}
+                                    </span>
+                                    @if($participant->category)
+                                        <span class="badge bg-success">{{ $participant->category->name }}</span>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="pmc-skills">
+                                <span class="fw-semibold text-dark">Skills:</span>
+                                <span>{{ $skillsText !== '' ? $skillsText : '—' }}</span>
+                            </div>
+
+                            <div class="pmc-actions">
+                                <button type="button"
+                                        class="btn btn-primary btn-sm flex-grow-1 selection-trigger-btn"
+                                        data-id="{{ $participant->id }}"
+                                        data-display-id="{{ $formattedParticipantId }}"
+                                        data-name="{{ $participant->full_name }}"
+                                        data-nickname="{{ $participant->nick_name ?? '' }}"
+                                        data-photo="{{ $participant->passport_picture ? asset('storage/' . ltrim($participant->passport_picture, '/')) : '' }}"
+                                        data-status="{{ $participant->status }}"
+                                        data-category-id="{{ $participant->category_id ?? '' }}"
+                                        data-league="{{ ucfirst((string) ($participant->league_type ?? 'male')) }}"
+                                        data-skills="{{ is_array($participant->skill_categories) ? implode(', ', $participant->skill_categories) : ($participant->skill_categories ?? '') }}">
+                                    <i class="bi bi-person-check me-1"></i> Selection
+                                </button>
+                                <a href="/admin/participants/{{ $participant->id }}" class="action-btn-small view" title="View Full Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <form action="/admin/participants/{{ $participant->id }}" method="POST" style="display: inline;" onsubmit="return confirm('Delete this participant?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="action-btn-small delete" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+
                 <!-- Pagination -->
                 @if($participants->hasPages())
                     <div class="d-flex justify-content-center p-3">
-                        {{ $participants->links() }}
+                        {{ $participants->onEachSide(1)->links('partials.responsive-pagination') }}
                     </div>
                 @endif
             </div>
