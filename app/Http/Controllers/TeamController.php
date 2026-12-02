@@ -339,7 +339,7 @@ class TeamController extends Controller
                         $row->team?->name ?: '',
                         $row->participant?->full_name ?: '',
                         $row->participant?->email ?: '',
-                        $row->round?->category?->name ?: ($row->participant?->category?->name ?: 'Uncategorized'),
+                        $row->activity_category_label,
                     ]);
                 }
 

@@ -129,7 +129,7 @@
                                 </td>
                                 <td>
                                     @php
-                                        $mainCategory = $activity->round?->category?->name ?: ($activity->participant?->category?->name ?: 'Uncategorized');
+                                        $mainCategory = $activity->activity_category_label;
                                         $skills = collect($activity->participant?->skill_categories ?? [])->filter()->values()->all();
                                     @endphp
                                     <div><strong>{{ $mainCategory }}</strong></div>

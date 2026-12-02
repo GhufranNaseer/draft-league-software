@@ -37,4 +37,32 @@ class DraftPick extends Model
     {
         return $this->belongsTo(Participant::class);
     }
+
+    /**
+     * Format category label as "RoundCategory" when matching player category,
+     * or "RoundCategory/PlayerCategory" when drafted from another category.
+     */
+    public function getActivityCategoryLabelAttribute(): string
+    {
+        $roundCategory = trim((string) ($this->round?->category?->name ?? ''));
+        $playerCategory = trim((string) ($this->participant?->category?->name ?? ''));
+
+        if ($roundCategory !== '' && $playerCategory !== '') {
+            if (strcasecmp($roundCategory, $playerCategory) === 0) {
+                return $roundCategory;
+            }
+
+            return "{$roundCategory}/{$playerCategory}";
+        }
+
+        if ($roundCategory !== '') {
+            return $roundCategory;
+        }
+
+        if ($playerCategory !== '') {
+            return $playerCategory;
+        }
+
+        return 'Uncategorized';
+    }
 }
