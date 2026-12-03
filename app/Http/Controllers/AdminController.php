@@ -264,31 +264,21 @@ class AdminController extends Controller
      */
     public function users(Request $request)
     {
-        $admins = User::with('roles')->whereHas('roles', function ($query) {
-            $query->where('name', 'admin');
-        })->paginate(15);
-        $teams = User::with('roles')->whereHas('roles', function ($query) {
-            $query->where('name', 'team');
-        })->paginate(15);
-        $players = User::with('roles')->whereHas('roles', function ($query) {
-            $query->where('name', 'player');
-        })->paginate(15);
-        $users = User::with('roles')->whereHas('roles', function ($query) {
-            $query->where('name', 'user');
-        })->paginate(15);
-
         $roles = Role::query()->orderBy('name')->pluck('name');
 
+        $usersByRole = [];
+        foreach ($roles as $roleName) {
+            $usersByRole[$roleName] = User::with('roles')
+                ->whereHas('roles', function ($query) use ($roleName) {
+                    $query->where('name', $roleName);
+                })
+                ->paginate(15, ['*'], $roleName.'_page');
+        }
+
         return view('admin.users', [
-            'users' => [
-                'admin' => $admins,
-                'team' => $teams,
-                'player' => $players,
-                'user' => $users,
-            ],
+            'users' => $usersByRole,
             'roles' => $roles,
         ]);
-        // return $roles;
     }
 
     /**

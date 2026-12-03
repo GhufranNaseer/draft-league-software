@@ -71,7 +71,7 @@ class TeamController extends Controller
         /** @var User|null $user */
         $user = Auth::user();
 
-        if (! $user) {
+        if (! $user || (! $user->isAdmin() && $user->hasRole('participant') && ! $user->hasRole('team'))) {
             abort(403, 'Unauthorized. Team access required.');
         }
 

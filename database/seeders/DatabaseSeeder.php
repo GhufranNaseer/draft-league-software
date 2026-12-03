@@ -36,6 +36,7 @@ class DatabaseSeeder extends Seeder
 
         Role::firstOrCreate(['name' => 'team', 'guard_name' => $guard]);
         Role::firstOrCreate(['name' => 'player', 'guard_name' => $guard]);
+        Role::firstOrCreate(['name' => 'participant', 'guard_name' => $guard]);
         Role::firstOrCreate(['name' => 'user', 'guard_name' => $guard]);
 
         $admin->syncPermissions($permissions);

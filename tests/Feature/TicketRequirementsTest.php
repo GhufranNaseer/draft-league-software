@@ -671,4 +671,96 @@ class TicketRequirementsTest extends TestCase
         $this->assertStringContainsString('x-data="ktplDraftTimerComponent()"', $teamDashboardHtml);
         $this->assertStringNotContainsString('x-data="ktplDraftTimerComponent({', $teamDashboardHtml);
     }
+
+    public function test_public_registration_rejects_duplicate_cnic_and_mobile_across_formats(): void
+    {
+        Storage::fake('public');
+
+        Participant::query()->create([
+            'first_name' => 'Existing',
+            'last_name' => 'Player',
+            'nick_name' => 'EP',
+            'passport_picture' => 'passports/existing-dup.jpg',
+            'id_picture' => 'ids/existing-dup.jpg',
+            'email' => 'existing-dup@example.com',
+            'mobile' => '+92 300 1234567',
+            'emergency_contact' => '+92 300 7654321',
+            'dob' => '1998-01-01',
+            'nationality' => 'Pakistan',
+            'league_type' => 'male',
+            'identity' => '42101-1234567-1',
+            'kit_size' => 'large',
+            'shirt_number' => '11',
+            'city' => 'Karachi',
+            'address' => 'Clifton',
+            'status' => 'approved',
+        ]);
+
+        // Imported row with blank CNIC should not cause false duplicate matches
+        Participant::query()->create([
+            'first_name' => 'Imported',
+            'last_name' => 'Blank',
+            'nick_name' => 'IB',
+            'passport_picture' => '',
+            'id_picture' => '',
+            'email' => 'imported-blank@example.com',
+            'mobile' => '03112223334',
+            'emergency_contact' => '03112223335',
+            'dob' => '1999-01-01',
+            'nationality' => 'Pakistan',
+            'league_type' => 'male',
+            'identity' => '',
+            'kit_size' => 'medium',
+            'shirt_number' => '12',
+            'city' => 'Lahore',
+            'address' => 'Gulberg',
+            'status' => 'pending',
+        ]);
+
+        // Duplicate CNIC without dashes + duplicate mobile in 03XXXXXXXXX format
+        $response = $this->postJson(route('form.submit'), [
+            'first_name' => 'Duplicate',
+            'last_name' => 'User',
+            'nick_name' => 'DU',
+            'passport_picture' => UploadedFile::fake()->image('passport.jpg', 500, 500),
+            'id_picture' => UploadedFile::fake()->image('id.jpg', 500, 500),
+            'city' => 'Karachi',
+            'address' => 'DHA',
+            'mobile' => '03001234567',
+            'emergency_contact' => '03009998887',
+            'email' => 'fresh-email@example.com',
+            'dob' => '2000-02-02',
+            'nationality' => 'Pakistan',
+            'league_type' => 'male',
+            'identity' => '4210112345671',
+            'kit_size' => 'medium',
+            'shirt_number' => '22',
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['identity', 'mobile']);
+
+        // Unique CNIC & unique mobile succeeds even when DB has blank-CNIC imported rows
+        $validResponse = $this->postJson(route('form.submit'), [
+            'first_name' => 'Unique',
+            'last_name' => 'Player',
+            'nick_name' => 'UP',
+            'passport_picture' => UploadedFile::fake()->image('passport2.jpg', 500, 500),
+            'id_picture' => UploadedFile::fake()->image('id2.jpg', 500, 500),
+            'city' => 'Karachi',
+            'address' => 'PECHS',
+            'mobile' => '+92 321 5556677',
+            'emergency_contact' => '+92 321 8889900',
+            'email' => 'unique-player@example.com',
+            'dob' => '2001-03-03',
+            'nationality' => 'Pakistan',
+            'league_type' => 'male',
+            'identity' => '42101-7654321-9',
+            'kit_size' => 'large',
+            'shirt_number' => '45',
+        ]);
+
+        $validResponse->assertOk();
+        $validResponse->assertJson(['success' => true]);
+    }
 }

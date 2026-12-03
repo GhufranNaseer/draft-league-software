@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Middleware\AdminMiddleware;
+use App\Http\Middleware\ParticipantAccessMiddleware;
 use App\Http\Middleware\ScopeActivitiesForTeam;
 use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Foundation\Application;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin' => AdminMiddleware::class,
+            'participants.access' => ParticipantAccessMiddleware::class,
             'activities.scope' => ScopeActivitiesForTeam::class,
         ]);
     })

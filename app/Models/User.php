@@ -63,8 +63,16 @@ class User extends Authenticatable
     /**
      * Check if user is admin
      */
-    public function isAdmin()
+    public function isAdmin(): bool
     {
         return $this->is_admin || $this->hasRole('admin');
+    }
+
+    /**
+     * Check if user can access Participants Management pages.
+     */
+    public function canManageParticipants(): bool
+    {
+        return $this->isAdmin() || $this->hasRole('participant');
     }
 }

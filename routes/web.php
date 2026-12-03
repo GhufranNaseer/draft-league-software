@@ -32,11 +32,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/player/profile', [PlayerController::class, 'profile'])->name('player.profile');
 });
 
-// Admin routes
-Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
-
-    // Participants management
+// Participants management routes (accessible to Admin and Participant-role users)
+Route::middleware(['auth', 'participants.access'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/participants', [AdminController::class, 'participants'])->name('participants');
     Route::get('/participants/print', [AdminController::class, 'printParticipants'])->name('participants.print');
     Route::post('/participants/import', [AdminController::class, 'importParticipants'])->name('participants.import');
@@ -50,6 +47,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/participants/{participantId}/preview/{fileType}', [AdminController::class, 'previewFile'])->name('participant.preview');
     Route::get('/participants/{participantId}/download/{fileType}', [AdminController::class, 'downloadFile'])->name('participant.download');
     Route::get('/export', [AdminController::class, 'exportParticipants'])->name('export');
+});
+
+// Admin routes
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
 
     // Categories management
     Route::get('/categories', [AdminController::class, 'categories'])->name('categories');

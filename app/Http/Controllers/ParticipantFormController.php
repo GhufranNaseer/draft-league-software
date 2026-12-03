@@ -77,6 +77,7 @@ class ParticipantFormController extends Controller
             ], [
                 'mobile.regex' => 'The mobile number format must be +92 XXX XXXXXXX.',
                 'emergency_contact.regex' => 'The emergency contact number format must be +92 XXX XXXXXXX.',
+                'email.unique' => 'This email address is already registered.',
                 'identity.regex' => 'The CNIC must be in 13-digit format: XXXXX-XXXXXXX-X.',
             ]);
         } catch (ValidationException $e) {
@@ -84,6 +85,47 @@ class ParticipantFormController extends Controller
                 'success' => false,
                 'message' => 'Validation failed',
                 'errors' => $e->errors(),
+            ], 422);
+        }
+
+        $duplicateErrors = [];
+
+        $normalizedEmail = strtolower(trim((string) $validated['email']));
+        if (Participant::query()->whereRaw('LOWER(TRIM(email)) = ?', [$normalizedEmail])->exists()) {
+            $duplicateErrors['email'][] = 'This email address is already registered.';
+        }
+
+        $normalizedIdentity = $this->normalizeIdentity((string) $validated['identity']);
+        if ($normalizedIdentity !== '') {
+            $hasDuplicateIdentity = Participant::query()
+                ->whereNotNull('identity')
+                ->where('identity', '!=', '')
+                ->pluck('identity')
+                ->contains(fn ($existing) => $this->normalizeIdentity((string) $existing) === $normalizedIdentity);
+
+            if ($hasDuplicateIdentity) {
+                $duplicateErrors['identity'][] = 'This CNIC / Identity number is already registered.';
+            }
+        }
+
+        $normalizedMobile = $this->normalizeMobile((string) $validated['mobile']);
+        if ($normalizedMobile !== '') {
+            $hasDuplicateMobile = Participant::query()
+                ->whereNotNull('mobile')
+                ->where('mobile', '!=', '')
+                ->pluck('mobile')
+                ->contains(fn ($existing) => $this->normalizeMobile((string) $existing) === $normalizedMobile);
+
+            if ($hasDuplicateMobile) {
+                $duplicateErrors['mobile'][] = 'This mobile number is already registered.';
+            }
+        }
+
+        if (! empty($duplicateErrors)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $duplicateErrors,
             ], 422);
         }
 
@@ -197,5 +239,27 @@ class ParticipantFormController extends Controller
             'status' => $participant->status,
             'created_at' => $participant->created_at->format('Y-m-d H:i:s'),
         ]);
+    }
+
+    /**
+     * Normalize CNIC/Passport identifier for format-agnostic duplicate comparison.
+     */
+    private function normalizeIdentity(string $value): string
+    {
+        return preg_replace('/[\s\-]+/', '', strtoupper(trim($value))) ?? '';
+    }
+
+    /**
+     * Normalize phone numbers (e.g. +92 300 1234567, 923001234567, 03001234567) for duplicate comparison.
+     */
+    private function normalizeMobile(string $value): string
+    {
+        $digits = preg_replace('/\D+/', '', trim($value)) ?? '';
+
+        if (str_starts_with($digits, '92') && strlen($digits) === 12) {
+            return '0'.substr($digits, 2);
+        }
+
+        return $digits;
     }
 }

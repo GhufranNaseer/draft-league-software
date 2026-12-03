@@ -8,6 +8,9 @@
         if ($user->isAdmin()) {
             $brandHref = route('admin.dashboard');
             $brandLabel = 'Admin Panel';
+        } elseif ($user->hasRole('participant')) {
+            $brandHref = route('admin.participants');
+            $brandLabel = 'Participants Portal';
         } elseif ($user->hasRole('team')) {
             $brandHref = route('team.dashboard');
             $brandLabel = 'Team Portal';
@@ -56,6 +59,12 @@
                             <i class="bi bi-person-gear"></i> Users
                         </a>
                     </li>
+                @elseif($user && $user->hasRole('participant'))
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.participants') || request()->routeIs('admin.participant.*') ? 'active' : '' }}" @if(request()->routeIs('admin.participants') || request()->routeIs('admin.participant.*')) aria-current="page" @endif href="{{ route('admin.participants') }}">
+                            <i class="bi bi-people"></i> Participants
+                        </a>
+                    </li>
                 @elseif($user && $user->hasRole('team'))
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('team.dashboard') ? 'active' : '' }}" href="{{ route('team.dashboard') }}">
@@ -71,11 +80,13 @@
                 @endif
 
                 @if($user)
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('activities.index') ? 'active' : '' }}" href="{{ route('activities.index') }}">
-                            <i class="bi bi-activity"></i> Activities
-                        </a>
-                    </li>
+                    @if($user->isAdmin() || ! $user->hasRole('participant') || $user->hasRole('team'))
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('activities.index') ? 'active' : '' }}" href="{{ route('activities.index') }}">
+                                <i class="bi bi-activity"></i> Activities
+                            </a>
+                        </li>
+                    @endif
                     <li class="nav-item">
                         <form id="logout-form" method="POST" action="{{ route('logout') }}" class="d-inline">
                             @csrf

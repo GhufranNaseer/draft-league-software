@@ -129,6 +129,10 @@ class AuthController extends Controller
             return 'admin.dashboard';
         }
 
+        if ($user->hasRole('participant')) {
+            return 'admin.participants';
+        }
+
         if ($user->hasRole('team')
             || Team::query()->whereRaw('LOWER(email) = ?', [strtolower((string) $user->email)])->exists()
             || Team::query()->whereRaw('LOWER(name) = ?', [strtolower((string) $user->name)])->exists()) {
@@ -168,13 +172,28 @@ class AuthController extends Controller
             return false;
         }
 
-        // Admin-only areas
-        if (Str::startsWith($path, '/admin') && ! $user->isAdmin()) {
+        // Admin-only & participant-management areas
+        if (Str::startsWith($path, '/admin')) {
+            $isParticipantPath = $path === '/admin/participants'
+                || Str::startsWith($path, '/admin/participants/')
+                || $path === '/admin/export';
+
+            if ($isParticipantPath) {
+                return $user->canManageParticipants();
+            }
+
+            if (! $user->isAdmin()) {
+                return false;
+            }
+        }
+
+        // Activities area (forbidden for participant-only users)
+        if ($path === '/activities' && ! $user->isAdmin() && $user->hasRole('participant') && ! $user->hasRole('team')) {
             return false;
         }
 
         // Team areas
-        if (Str::startsWith($path, '/team') && ! $user->isAdmin() && ! $user->hasRole('team') && ! Team::query()->whereRaw('LOWER(email) = ?', [strtolower((string) $user->email)])->exists() && ! Team::query()->whereRaw('LOWER(name) = ?', [strtolower((string) $user->name)])->exists()) {
+        if (Str::startsWith($path, '/team') && ! $user->isAdmin() && ! $user->hasRole('team') && ($user->hasRole('participant') || (! Team::query()->whereRaw('LOWER(email) = ?', [strtolower((string) $user->email)])->exists() && ! Team::query()->whereRaw('LOWER(name) = ?', [strtolower((string) $user->name)])->exists()))) {
             return false;
         }
 
