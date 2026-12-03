@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [ParticipantFormController::class, 'index'])->name('form.index');
 Route::post('/submit-form', [ParticipantFormController::class, 'submit'])->name('form.submit');
 Route::get('/status/{id}', [ParticipantFormController::class, 'getStatus'])->name('form.status');
+Route::get('/api/vmix/drafting-screen', [AdminController::class, 'vmixDraftingScreen'])->name('vmix.drafting-screen');
 
 // Authentication routes
 Route::middleware('guest')->group(function () {

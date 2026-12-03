@@ -663,4 +663,61 @@ class DraftingScreenTest extends TestCase
         $latestAfterCard->assertOk();
         $latestAfterCard->assertJsonPath('screenAction.action', 'show_player_card');
     }
+
+    public function test_public_vmix_drafting_screen_json_returns_all_non_sensitive_fields_and_excludes_pii(): void
+    {
+        [$round, $teamA, , $participantA] = $this->createDraftSetup();
+
+        // 1. Before any pick: guest (unauthenticated) vMix request returns 200 with full schema
+        $beforeResponse = $this->getJson(route('vmix.drafting-screen'));
+        $beforeResponse->assertOk();
+        $this->assertStringContainsString('no-store', (string) $beforeResponse->headers->get('Cache-Control'));
+
+        $beforePayload = $beforeResponse->json();
+        $this->assertIsArray($beforePayload);
+        $this->assertCount(1, $beforePayload);
+        $this->assertFalse($beforePayload[0]['has_pick']);
+        $this->assertSame('READY FOR PICK', $beforePayload[0]['picked_by']);
+        $this->assertSame('DRAFT IN PROGRESS', $beforePayload[0]['full_name']);
+
+        // 2. After pick: guest vMix request returns all non-sensitive player & draft card fields
+        app(DraftService::class)->pick($round, $participantA, $teamA->id);
+
+        $afterResponse = $this->getJson(route('vmix.drafting-screen'));
+        $afterResponse->assertOk();
+
+        $afterPayload = $afterResponse->json();
+        $this->assertCount(1, $afterPayload);
+        $row = $afterPayload[0];
+
+        $this->assertTrue($row['has_pick']);
+        $this->assertSame('Babar Azam', $row['full_name']);
+        $this->assertSame('Bobby', $row['nick_name']);
+        $this->assertSame('Platinum Category', $row['category']);
+        $this->assertSame('Right Hand Batsman / Top Order', $row['role']);
+        $this->assertSame('Lahore', $row['city']);
+        $this->assertSame('Pakistan', $row['nationality']);
+        $this->assertSame('56', $row['shirt_number']);
+        $this->assertSame('L', $row['kit_size']);
+        $this->assertSame('Karachi Kings', $row['picked_by']);
+        $this->assertSame('0001', $row['player_pid']);
+        $this->assertSame(1, $row['round_number']);
+        $this->assertSame(1, $row['pick_number']);
+        $this->assertStringContainsString('participants/passports/babar.jpg', $row['photo_url']);
+
+        // 3. Strictly verify sensitive PII keys & values are excluded
+        foreach (['identity', 'cnic', 'mobile', 'phone', 'email', 'address', 'emergency_contact', 'medical_info', 'id_picture'] as $forbiddenKey) {
+            $this->assertArrayNotHasKey($forbiddenKey, $row);
+        }
+
+        $rawContent = $afterResponse->getContent();
+        foreach (['3520112345671', '03001234567', '03007654321', 'babar.screen@example.com', 'Gulberg', 'participants/ids/babar.jpg'] as $sensitiveValue) {
+            $this->assertStringNotContainsString($sensitiveValue, $rawContent);
+        }
+
+        // 4. Optional ?format=object mode returns a flat object
+        $objectResponse = $this->getJson(route('vmix.drafting-screen', ['format' => 'object']));
+        $objectResponse->assertOk();
+        $this->assertSame('Babar Azam', $objectResponse->json('full_name'));
+    }
 }

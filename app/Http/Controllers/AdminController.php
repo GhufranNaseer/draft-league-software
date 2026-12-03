@@ -775,16 +775,7 @@ class AdminController extends Controller
     {
         $draftService = app(DraftService::class);
         $leagueType = $draftService->normalizeLeagueType($request->query('league'));
-        $leagueVariants = [$leagueType];
-        if ($leagueType === 'male') {
-            $leagueVariants[] = 'males';
-        } elseif ($leagueType === 'males') {
-            $leagueVariants[] = 'male';
-        } elseif ($leagueType === 'female') {
-            $leagueVariants[] = 'females';
-        } elseif ($leagueType === 'females') {
-            $leagueVariants[] = 'female';
-        }
+        $leagueVariants = $this->resolveLeagueVariants($leagueType);
 
         $availableLeagues = League::query()
             ->where('is_active', true)
@@ -792,31 +783,9 @@ class AdminController extends Controller
             ->orderBy('name')
             ->get();
 
-        $activeRound = DraftRound::query()
-            ->with(['currentTeam', 'category'])
-            ->whereIn('league_type', $leagueVariants)
-            ->where('status', 'active')
-            ->latest('id')
-            ->first();
-
+        $activeRound = $this->findActiveRoundForLeague($leagueVariants);
         $activeRoundData = $this->formatActiveRoundData($activeRound);
-
-        $latestPick = null;
-        if ($activeRound) {
-            $latestPick = DraftPick::query()
-                ->with(['participant.category', 'team', 'round.category'])
-                ->where('draft_round_id', $activeRound->id)
-                ->latest('id')
-                ->first();
-        }
-
-        if (! $latestPick) {
-            $latestPick = DraftPick::query()
-                ->with(['participant.category', 'team', 'round.category'])
-                ->whereHas('round', fn ($q) => $q->whereIn('league_type', $leagueVariants))
-                ->latest('id')
-                ->first();
-        }
+        $latestPick = $this->findLatestDraftPickForLeague($activeRound, $leagueVariants);
 
         $formattedPick = $this->formatDraftPickData($latestPick);
         $latestSkip = $draftService->getLatestSkip($leagueType, $activeRound);
@@ -840,23 +809,9 @@ class AdminController extends Controller
     {
         $draftService = app(DraftService::class);
         $leagueType = $draftService->normalizeLeagueType($request->query('league'));
-        $leagueVariants = [$leagueType];
-        if ($leagueType === 'male') {
-            $leagueVariants[] = 'males';
-        } elseif ($leagueType === 'males') {
-            $leagueVariants[] = 'male';
-        } elseif ($leagueType === 'female') {
-            $leagueVariants[] = 'females';
-        } elseif ($leagueType === 'females') {
-            $leagueVariants[] = 'female';
-        }
+        $leagueVariants = $this->resolveLeagueVariants($leagueType);
 
-        $activeRound = DraftRound::query()
-            ->with(['currentTeam', 'category'])
-            ->whereIn('league_type', $leagueVariants)
-            ->where('status', 'active')
-            ->latest('id')
-            ->first();
+        $activeRound = $this->findActiveRoundForLeague($leagueVariants);
 
         if ($activeRound && ! $activeRound->is_paused && ! $activeRound->is_waiting_for_admin && $draftService->isTurnExpired($activeRound)) {
             $draftService->tick($activeRound);
@@ -864,23 +819,7 @@ class AdminController extends Controller
         }
 
         $activeRoundData = $this->formatActiveRoundData($activeRound);
-
-        $latestPick = null;
-        if ($activeRound) {
-            $latestPick = DraftPick::query()
-                ->with(['participant.category', 'team', 'round.category'])
-                ->where('draft_round_id', $activeRound->id)
-                ->latest('id')
-                ->first();
-        }
-
-        if (! $latestPick) {
-            $latestPick = DraftPick::query()
-                ->with(['participant.category', 'team', 'round.category'])
-                ->whereHas('round', fn ($q) => $q->whereIn('league_type', $leagueVariants))
-                ->latest('id')
-                ->first();
-        }
+        $latestPick = $this->findLatestDraftPickForLeague($activeRound, $leagueVariants);
 
         $formattedPick = $this->formatDraftPickData($latestPick);
         $latestSkip = $draftService->getLatestSkip($leagueType, $activeRound);
@@ -906,6 +845,97 @@ class AdminController extends Controller
         $response['screenAction'] = $draftService->getLatestScreenAction($leagueType);
 
         return response()->json($response);
+    }
+
+    /**
+     * Public read-only JSON endpoint for vMix Data Sources (excludes sensitive PII).
+     */
+    public function vmixDraftingScreen(Request $request)
+    {
+        $draftService = app(DraftService::class);
+        $requestedLeague = $request->query('league');
+
+        if (is_string($requestedLeague) && trim($requestedLeague) !== '') {
+            $leagueType = $draftService->normalizeLeagueType($requestedLeague);
+        } else {
+            $liveRoundLeague = DraftRound::query()
+                ->where('status', 'active')
+                ->latest('id')
+                ->value('league_type');
+
+            $latestPickLeague = $liveRoundLeague ?: DraftPick::query()
+                ->with('round')
+                ->latest('id')
+                ->first()?->round?->league_type;
+
+            $leagueType = $draftService->normalizeLeagueType($latestPickLeague);
+        }
+
+        $leagueVariants = $this->resolveLeagueVariants($leagueType);
+        $activeRound = $this->findActiveRoundForLeague($leagueVariants);
+        $activeRoundData = $this->formatActiveRoundData($activeRound);
+        $latestPick = $this->findLatestDraftPickForLeague($activeRound, $leagueVariants);
+        $latestScreenAction = $draftService->getLatestScreenAction($leagueType);
+        $leagueName = League::query()->where('slug', $leagueType)->value('name')
+            ?: strtoupper((string) $leagueType);
+
+        $player = $latestPick?->participant;
+        $displayIdMap = $player ? Participant::sequentialDisplayIdMap() : [];
+        $skills = collect($player?->skill_categories ?? [])->filter()->values();
+
+        $teamLogoUrl = '';
+        if ($latestPick?->team?->logo) {
+            $teamLogoUrl = asset('storage/'.ltrim($latestPick->team->logo, '/'));
+        }
+
+        $row = [
+            'has_pick' => (bool) ($latestPick && $player),
+            'league_type' => $leagueType,
+            'league_name' => $leagueName,
+            'pick_id' => (int) ($latestPick?->id ?? 0),
+            'round_id' => (int) ($latestPick?->draft_round_id ?? ($activeRound?->id ?? 0)),
+            'round_number' => (int) ($latestPick?->round?->round_number ?? $activeRound?->round_number ?? ($activeRound?->id ?? 0)),
+            'pick_number' => (int) ($latestPick?->pick_number ?? 0),
+            'picked_at' => $latestPick?->picked_at?->toIso8601String() ?? '',
+            'team_id' => $latestPick?->team_id ? (int) $latestPick->team_id : null,
+            'picked_by' => $latestPick?->team?->name ?? ($activeRound ? 'READY FOR PICK' : 'AWAITING FIRST PICK'),
+            'team_logo_url' => $teamLogoUrl,
+            'player_id' => $player ? (int) $player->id : null,
+            'player_pid' => $player ? ($displayIdMap[$player->id] ?? str_pad((string) $player->id, 4, '0', STR_PAD_LEFT)) : '',
+            'first_name' => (string) ($player?->first_name ?? ''),
+            'last_name' => (string) ($player?->last_name ?? ''),
+            'full_name' => $player
+                ? ($player->full_name ?: trim($player->first_name.' '.$player->last_name))
+                : ($activeRound ? 'DRAFT IN PROGRESS' : 'AWAITING FIRST PICK'),
+            'nick_name' => $player && trim((string) $player->nick_name) !== '' ? (string) $player->nick_name : '—',
+            'category' => $player?->category?->name ?: ($latestPick?->round?->category?->name ?: '—'),
+            'role' => $skills->isNotEmpty() ? $skills->implode(' / ') : '—',
+            'skills' => $skills->isNotEmpty() ? $skills->implode(', ') : '—',
+            'city' => $player && trim((string) $player->city) !== '' ? (string) $player->city : '—',
+            'nationality' => $player && trim((string) $player->nationality) !== '' ? (string) $player->nationality : '—',
+            'shirt_number' => $player && trim((string) $player->shirt_number) !== '' ? (string) $player->shirt_number : '—',
+            'kit_size' => $player && trim((string) $player->kit_size) !== '' ? (string) $player->kit_size : '—',
+            'performance' => $player && trim((string) $player->performance) !== '' ? (string) $player->performance : '—',
+            'status' => (string) ($player?->status ?? 'pending'),
+            'photo_url' => $player ? $player->profile_photo_url : asset(Participant::DEFAULT_PROFILE_PUBLIC_RELATIVE),
+            'round_status' => (string) ($activeRoundData['status'] ?? 'idle'),
+            'round_state' => (string) ($activeRoundData['state'] ?? 'idle'),
+            'round_category' => (string) ($activeRoundData['categoryName'] ?? '—'),
+            'current_turn_team' => (string) ($activeRoundData['currentTeamName'] ?? '—'),
+            'current_pick_number' => (int) ($activeRoundData['currentPickNumber'] ?? 0),
+            'turn_time_seconds' => (int) ($activeRoundData['turnTimeSeconds'] ?? 0),
+            'remaining_seconds' => (int) ($activeRoundData['remainingSeconds'] ?? 0),
+            'is_paused' => (bool) ($activeRoundData['isPaused'] ?? false),
+            'screen_view' => (string) ($latestScreenAction['action'] ?? 'show_player_card'),
+            'updated_at' => now()->toIso8601String(),
+        ];
+
+        $payload = $request->query('format') === 'object' ? $row : [$row];
+
+        return response()->json($payload, 200, [
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+        ]);
     }
 
     /**
@@ -1062,5 +1092,64 @@ class AdminController extends Controller
                 'passportPictureUrl' => $passportUrl,
             ],
         ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function resolveLeagueVariants(string $leagueType): array
+    {
+        $leagueVariants = [$leagueType];
+
+        if ($leagueType === 'male') {
+            $leagueVariants[] = 'males';
+        } elseif ($leagueType === 'males') {
+            $leagueVariants[] = 'male';
+        } elseif ($leagueType === 'female') {
+            $leagueVariants[] = 'females';
+        } elseif ($leagueType === 'females') {
+            $leagueVariants[] = 'female';
+        }
+
+        return $leagueVariants;
+    }
+
+    /**
+     * @param  array<int, string>  $leagueVariants
+     */
+    private function findActiveRoundForLeague(array $leagueVariants): ?DraftRound
+    {
+        return DraftRound::query()
+            ->with(['currentTeam', 'category'])
+            ->whereIn('league_type', $leagueVariants)
+            ->where('status', 'active')
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * @param  array<int, string>  $leagueVariants
+     */
+    private function findLatestDraftPickForLeague(?DraftRound $activeRound, array $leagueVariants): ?DraftPick
+    {
+        $latestPick = null;
+
+        if ($activeRound) {
+            $latestPick = DraftPick::query()
+                ->with(['participant.category', 'team', 'round.category'])
+                ->where('draft_round_id', $activeRound->id)
+                ->latest('id')
+                ->first();
+        }
+
+        if (! $latestPick) {
+            $latestPick = DraftPick::query()
+                ->with(['participant.category', 'team', 'round.category'])
+                ->whereHas('round', fn ($q) => $q->whereIn('league_type', $leagueVariants))
+                ->latest('id')
+                ->first();
+        }
+
+        return $latestPick;
     }
 }
