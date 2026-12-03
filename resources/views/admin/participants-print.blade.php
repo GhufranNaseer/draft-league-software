@@ -3,12 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Participants List - Print / PDF</title>
+    <title>{{ $draftTitle ?? ('PTPL Draft ' . now()->format('Y')) }} - {{ $reportSubtitle ?? 'Players List' }}</title>
     @include('partials.head-favicon')
     <style>
         @page {
-            size: A4 portrait;
-            margin: 10mm;
+            size: A4 landscape;
+            margin: 12mm 12mm 16mm 12mm;
+            @bottom-left {
+                content: "{{ now()->format('d/m/Y | H:i:s') }}";
+                font-family: Arial, Helvetica, sans-serif;
+                font-size: 10px;
+                color: #111111;
+            }
+            @bottom-right {
+                content: "Pg. " counter(page) " of " counter(pages);
+                font-family: Arial, Helvetica, sans-serif;
+                font-size: 10px;
+                color: #111111;
+            }
         }
 
         * {
@@ -17,11 +29,13 @@
 
         body {
             margin: 0;
-            padding: 18px 20px;
+            padding: 18px 24px 28px;
             background: #ffffff;
-            color: #000000;
-            font-family: "Times New Roman", Times, serif;
+            color: #111111;
+            font-family: Arial, Helvetica, sans-serif;
             font-size: 12px;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
 
         .no-print {
@@ -34,7 +48,6 @@
             background: #f4f6f8;
             border: 1px solid #d0d7de;
             border-radius: 6px;
-            font-family: system-ui, -apple-system, sans-serif;
         }
 
         .no-print-actions {
@@ -66,56 +79,147 @@
             border-color: #cccccc;
         }
 
-        .print-meta {
-            font-weight: bold;
-            font-size: 13px;
+        .report-header {
+            text-align: center;
             margin-bottom: 10px;
         }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
+        .report-title {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+            color: #000000;
+            line-height: 1.2;
         }
 
-        thead {
+        .report-subtitle {
+            margin-top: 2px;
+            font-size: 15px;
+            font-weight: 500;
+            color: #111111;
+        }
+
+        .header-band {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 12px;
+        }
+
+        .stats-box {
+            width: 320px;
+            max-width: 100%;
+            flex-shrink: 0;
+            font-size: 11.5px;
+        }
+
+        .stats-title {
+            background: #e5e7eb;
+            color: #111111;
+            padding: 4px 8px;
+            font-weight: 500;
+        }
+
+        .stats-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 2px 14px 2px 4px;
+            font-weight: 700;
+            color: #000000;
+            line-height: 1.35;
+        }
+
+        .stats-row-empty {
+            color: #6b7280;
+            font-weight: 400;
+        }
+
+        .team-logos-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            flex: 1;
+            padding-bottom: 4px;
+        }
+
+        .team-logo-img {
+            max-height: 62px;
+            max-width: 96px;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            display: block;
+        }
+
+        table.players-table {
+            width: 100%;
+            border-collapse: collapse;
+            border-top: 1px solid #9ca3af;
+            border-bottom: 1px solid #9ca3af;
+        }
+
+        table.players-table thead {
             display: table-header-group;
         }
 
-        tr {
+        table.players-table tr {
             page-break-inside: avoid;
             break-inside: avoid;
         }
 
-        th,
-        td {
-            border: 1px solid #444444;
+        table.players-table thead th {
+            background: #c8c8c8;
+            color: #000000;
+            font-weight: 700;
+            font-size: 11.5px;
+            text-align: left;
             padding: 6px 8px;
-            text-align: center;
+            border: none;
+            border-bottom: 1px solid #9ca3af;
+            white-space: nowrap;
+        }
+
+        table.players-table tbody td {
+            padding: 5px 8px;
+            text-align: left;
             vertical-align: middle;
+            font-size: 11.5px;
+            color: #111111;
+            border: none;
+            border-bottom: 1px solid #e5e7eb;
         }
 
-        th {
-            font-weight: bold;
-            font-size: 12.5px;
-            background: #ffffff;
+        table.players-table tbody tr:nth-child(even) {
+            background-color: #f3f4f6;
         }
 
-        td.photo-cell {
-            width: 84px;
-            padding: 3px;
+        .col-pid {
+            width: 95px;
+            white-space: nowrap;
         }
 
-        .participant-photo {
-            width: 72px;
-            height: 76px;
-            object-fit: cover;
-            display: block;
-            margin: 0 auto;
+        .col-category {
+            width: 110px;
+            white-space: nowrap;
         }
 
         .empty-row {
             padding: 20px;
-            color: #666666;
+            text-align: center !important;
+            color: #6b7280;
+        }
+
+        .screen-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 14px;
+            font-size: 11px;
+            color: #111111;
         }
 
         @media print {
@@ -123,7 +227,8 @@
                 padding: 0;
             }
 
-            .no-print {
+            .no-print,
+            .screen-footer {
                 display: none !important;
             }
         }
@@ -140,20 +245,50 @@
         </div>
     </div>
 
-    <div class="print-meta">
-        Printed on: <span id="printedOn">{{ now()->format('D M d Y H:i:s \G\M\TO') }}</span>
+    <div class="report-header">
+        <h1 class="report-title">{{ $draftTitle ?? ('PTPL Draft ' . now()->format('Y')) }}</h1>
+        <div class="report-subtitle">{{ $reportSubtitle ?? 'All Players List' }}</div>
     </div>
 
-    <table>
+    <div class="header-band">
+        <div class="stats-box">
+            <div class="stats-title">Player Statistics:</div>
+            @forelse(($playerStats ?? []) as $stat)
+                <div class="stats-row">
+                    <span>{{ $stat['label'] }}</span>
+                    <span>{{ $stat['count'] }}</span>
+                </div>
+            @empty
+                <div class="stats-row stats-row-empty">
+                    <span>No categories</span>
+                    <span>0</span>
+                </div>
+            @endforelse
+        </div>
+
+        @if(($teamsWithLogos ?? collect())->isNotEmpty())
+            <div class="team-logos-strip">
+                @foreach($teamsWithLogos as $teamLogoItem)
+                    <img
+                        src="{{ asset('storage/' . ltrim($teamLogoItem->logo, '/')) }}"
+                        alt="{{ $teamLogoItem->name }}"
+                        title="{{ $teamLogoItem->name }}"
+                        class="team-logo-img"
+                    >
+                @endforeach
+            </div>
+        @endif
+    </div>
+
+    <table class="players-table">
         <thead>
             <tr>
-                <th>ID</th>
-                <th>Photo</th>
-                <th>Nickname</th>
+                <th class="col-pid">PID</th>
                 <th>Name</th>
-                <th>Skills</th>
+                <th>Nick Name</th>
+                <th>Skill Category</th>
                 <th>City</th>
-                <th>Status</th>
+                <th class="col-category">Category</th>
             </tr>
         </thead>
         <tbody>
@@ -161,40 +296,31 @@
                 @php
                     $formattedParticipantId = $displayIdMap[$participant->id] ?? str_pad($participant->id, 4, '0', STR_PAD_LEFT);
                     $skillsText = is_array($participant->skill_categories)
-                        ? collect($participant->skill_categories)->filter()->implode(' / ')
+                        ? collect($participant->skill_categories)->filter()->implode(', ')
                         : trim((string) ($participant->skill_categories ?? ''));
                 @endphp
                 <tr>
-                    <td>{{ $formattedParticipantId }}</td>
-                    <td class="photo-cell">
-                        <img
-                            src="{{ $participant->profile_photo_url }}"
-                            alt="{{ $participant->full_name }}"
-                            class="participant-photo"
-                        >
-                    </td>
-                    <td>{{ $participant->nick_name ?: '—' }}</td>
+                    <td class="col-pid">PID-{{ $formattedParticipantId }}</td>
                     <td>{{ $participant->full_name }}</td>
+                    <td>{{ $participant->nick_name ?: '—' }}</td>
                     <td>{{ $skillsText !== '' ? $skillsText : '—' }}</td>
                     <td>{{ $participant->city ?: '—' }}</td>
-                    <td>
-                        {{ ucfirst($participant->status) }}
-                        @if($participant->category)
-                            <br><small>({{ $participant->category->name }})</small>
-                        @endif
-                    </td>
+                    <td class="col-category">{{ $participant->category?->name ?: 'Uncategorized' }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="empty-row">No participants found.</td>
+                    <td colspan="6" class="empty-row">No participants found.</td>
                 </tr>
             @endforelse
         </tbody>
     </table>
 
-    <script>
-        document.getElementById('printedOn').textContent = new Date().toString();
+    <div class="screen-footer">
+        <span id="printedOn">{{ now()->format('d/m/Y | H:i:s') }}</span>
+        <span>Pg. 1 of 1</span>
+    </div>
 
+    <script>
         window.addEventListener('load', function () {
             setTimeout(function () {
                 window.print();

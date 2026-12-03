@@ -73,9 +73,67 @@ class AdminController extends Controller
 
         $participants = $query->with('category')->orderBy('id')->get();
 
+        $categoryCountsQuery = Participant::query();
+        if ($request->filled('league_type')) {
+            $categoryCountsQuery->where('league_type', $request->input('league_type'));
+        }
+        $countsByCategoryId = $categoryCountsQuery
+            ->selectRaw('category_id, COUNT(*) as total')
+            ->groupBy('category_id')
+            ->pluck('total', 'category_id');
+
+        $orderedCategories = Category::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['id', 'name']);
+
+        $playerStats = [];
+        foreach ($orderedCategories as $category) {
+            $playerStats[] = [
+                'label' => $category->name,
+                'count' => (int) ($countsByCategoryId->get($category->id) ?? 0),
+            ];
+        }
+
+        $uncategorizedCount = (int) ($countsByCategoryId->get('') ?? $countsByCategoryId->get(null) ?? 0);
+        if ($uncategorizedCount > 0) {
+            $playerStats[] = [
+                'label' => 'Uncategorized',
+                'count' => $uncategorizedCount,
+            ];
+        }
+
+        $selectedCategoryId = $request->input('category_id');
+        if ($selectedCategoryId === 'uncategorized') {
+            $reportSubtitle = 'Uncategorized Players List';
+        } elseif (! empty($selectedCategoryId)) {
+            $selectedCategoryName = $orderedCategories->firstWhere('id', (int) $selectedCategoryId)?->name
+                ?? Category::query()->whereKey((int) $selectedCategoryId)->value('name');
+            $reportSubtitle = ($selectedCategoryName ? $selectedCategoryName.' ' : '').'Players List';
+        } elseif ($request->filled('league_type')) {
+            $leagueName = League::query()->where('slug', $request->input('league_type'))->value('name')
+                ?: ucfirst((string) $request->input('league_type'));
+            $reportSubtitle = $leagueName.' Players List';
+        } else {
+            $reportSubtitle = 'All Players List';
+        }
+
+        $teamsQuery = Team::query()
+            ->whereNotNull('logo')
+            ->where('logo', '!=', '')
+            ->orderBy('id');
+
+        if ($request->filled('league_type')) {
+            $teamsQuery->where('league_type', $request->input('league_type'));
+        }
+
         return view('admin.participants-print', [
             'participants' => $participants,
             'displayIdMap' => Participant::sequentialDisplayIdMap(),
+            'draftTitle' => 'PTPL Draft '.now()->format('Y'),
+            'reportSubtitle' => $reportSubtitle,
+            'playerStats' => $playerStats,
+            'teamsWithLogos' => $teamsQuery->get(['id', 'name', 'logo']),
         ]);
     }
 

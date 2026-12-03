@@ -1003,7 +1003,7 @@
               font-size="44"
               letter-spacing="2"
               style="{{ !empty($initialPick['teamLogoUrl']) ? 'display: none;' : '' }}">
-          {{ strtoupper(substr($initialPick['teamName'] ?? 'KTPL', 0, 12)) }}
+          {{ strtoupper(substr($initialPick['teamName'] ?? 'PTPL', 0, 12)) }}
         </text>
       </g>
     </g>
@@ -2209,7 +2209,7 @@
       var starLogoFallback = $('starTeamLogoFallback');
       if (starLogoImg) starLogoImg.style.display = 'none';
       if (starLogoFallback) {
-        starLogoFallback.textContent = 'KTPL';
+        starLogoFallback.textContent = 'PTPL';
         starLogoFallback.style.display = 'block';
       }
       return;
@@ -2224,7 +2224,7 @@
     // Team Logo in Star Center
     var starLogoImg = $('starTeamLogoImg');
     var starLogoFallback = $('starTeamLogoFallback');
-    var tName = (data.teamName && data.teamName.trim()) ? data.teamName : 'KTPL';
+    var tName = (data.teamName && data.teamName.trim()) ? data.teamName : 'PTPL';
     var logoUrl = data.teamLogoUrl || (data.team && data.team.logoUrl) || null;
 
     if (logoUrl) {

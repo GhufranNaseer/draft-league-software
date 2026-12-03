@@ -281,6 +281,22 @@ class AdminParticipantsGridTest extends TestCase
 
         $gold = Category::firstOrCreate(['name' => 'Gold']);
 
+        Team::create([
+            'name' => 'Karachi',
+            'email' => 'karachi-print@example.com',
+            'league_type' => 'male',
+            'max_players' => 11,
+            'logo' => 'teams/karachi-logo.png',
+        ]);
+
+        Team::create([
+            'name' => 'No Logo Team',
+            'email' => 'nologo-print@example.com',
+            'league_type' => 'male',
+            'max_players' => 11,
+            'logo' => null,
+        ]);
+
         $babar = Participant::create([
             'first_name' => 'Babar',
             'last_name' => 'Azam',
@@ -326,21 +342,27 @@ class AdminParticipantsGridTest extends TestCase
 
         $response = $this->actingAs($admin)->get(route('admin.participants.print', [
             'status' => 'approved',
+            'category_id' => $gold->id,
         ]));
 
         $response->assertStatus(200);
-        $response->assertSee('Printed on:');
-        $response->assertSeeInOrder(['ID', 'Photo', 'Nickname', 'Name', 'Skills', 'City', 'Status']);
+        $response->assertSee('PTPL Draft '.now()->format('Y'));
+        $response->assertSee('Gold Players List');
+        $response->assertSee('Player Statistics:');
+        $response->assertSee('teams/karachi-logo.png');
+        $response->assertDontSee('No Logo Team');
+        $response->assertSeeInOrder(['PID', 'Name', 'Nick Name', 'Skill Category', 'City', 'Category']);
         $expectedPrintId = str_pad($babar->id, 4, '0', STR_PAD_LEFT);
-        $response->assertSee($expectedPrintId);
+        $response->assertSee('PID-'.$expectedPrintId);
         $response->assertDontSee('#'.$expectedPrintId);
-        $response->assertSee('King');
         $response->assertSee('Babar Azam');
-        $response->assertSee('Batsman / Right-Handed Batsman');
+        $response->assertSee('King');
+        $response->assertSee('Batsman, Right-Handed Batsman');
         $response->assertSee('Lahore');
-        $response->assertSee('Approved');
-        $response->assertSee('(Gold)');
+        $response->assertSee('Gold');
         $response->assertDontSee('Shaheen Afridi');
+        $response->assertDontSee('passports/babar.jpg');
+        $response->assertDontSee('<th>Photo</th>', false);
         $response->assertDontSee('<th>Action</th>', false);
     }
 
