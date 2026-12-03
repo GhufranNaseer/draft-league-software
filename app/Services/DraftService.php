@@ -273,6 +273,7 @@ class DraftService
         return [
             'teamId' => (int) $team->id,
             'teamName' => Str::upper(trim($team->name)),
+            'teamLogoUrl' => $team->logo ? asset('storage/'.ltrim((string) $team->logo, '/')) : null,
             'subtitle' => 'PTPL PLAYER DRAFT '.now()->format('Y'),
             'leagueName' => $leagueName ? Str::upper(trim($leagueName)) : Str::upper((string) $team->league_type),
             'captainName' => $team->captain_name ? Str::upper(trim($team->captain_name)) : null,

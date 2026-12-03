@@ -565,11 +565,11 @@ class DraftingScreenTest extends TestCase
         $response->assertStatus(200);
 
         $response->assertSee('id="teamCompositionView"', false);
+        $response->assertSee('id="tcTeamLogo"', false);
         $response->assertSee('id="tcTeamName"', false);
         $response->assertSee('id="tcSubtitle"', false);
         $response->assertSee('id="tcGrid"', false);
-        $response->assertSee('id="tcCaptainWrap"', false);
-        $response->assertSee('id="tcCaptainName"', false);
+        $response->assertDontSee('id="tcCaptainWrap"', false);
         $response->assertSee('showTeamCompositionView', false);
         $response->assertSee('fitTeamComposition', false);
     }
@@ -581,7 +581,10 @@ class DraftingScreenTest extends TestCase
         $admin = $this->createAdminUser();
         [$round, $teamA, , $participantA] = $this->createDraftSetup();
 
-        $teamA->update(['captain_name' => 'Asad Shah']);
+        $teamA->update([
+            'captain_name' => 'Asad Shah',
+            'logo' => 'teams/karachi-kings.png',
+        ]);
         app(DraftService::class)->pick($round, $participantA, $teamA->id);
 
         $response = $this->actingAs($admin)->postJson(route('admin.drafting-screen.action'), [
@@ -607,6 +610,7 @@ class DraftingScreenTest extends TestCase
 
             return ($payload['teamId'] ?? null) === $teamA->id
                 && ($payload['teamName'] ?? null) === 'KARACHI KINGS'
+                && str_contains((string) ($payload['teamLogoUrl'] ?? ''), 'teams/karachi-kings.png')
                 && ($payload['captainName'] ?? null) === 'ASAD SHAH'
                 && $hasBabar;
         });

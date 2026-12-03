@@ -403,8 +403,8 @@
   }
   .hud::before { left: -3px; top: -3px; border-right: none; border-bottom: none; }
   .hud::after  { right: -3px; bottom: -3px; border-left: none; border-top: none; }
-  .hud.h1 { left: 136px; top: 222px; width: 826px; height: 330px; }
-  .hud.h2 { left: 136px; top: 558px; width: 826px; height: 394px; }
+  .hud.h1 { left: 136px; top: 147px; width: 826px; height: 330px; }
+  .hud.h2 { left: 136px; top: 483px; width: 826px; height: 492px; }
   .hudticks {
     position: absolute; right: 0; bottom: -14px; display: flex; gap: 5px; pointer-events: none;
   }
@@ -418,7 +418,7 @@
 
   /* Photo box */
   .photo {
-    position: absolute; left: 164px; top: 250px; width: 280px; height: 290px; box-sizing: border-box;
+    position: absolute; left: 164px; top: 175px; width: 280px; height: 290px; box-sizing: border-box;
     background: #fffffa; border: 9px solid #c6f03a; border-radius: 42px;
     box-shadow: 0 0 20px rgba(198,240,58,.6), 0 6px 18px rgba(0,0,0,.35);
     overflow: hidden; display: flex; align-items: center; justify-content: center;
@@ -525,7 +525,7 @@
   .bar.city { --dl: -5.6s; }
 
   .nicklbl {
-    position: absolute; left: 486px; top: 366px;
+    position: absolute; left: 486px; top: 291px;
     font-size: 62px; letter-spacing: 1px; line-height: 1;
     transform: skewX(-12deg) scaleX(.92); transform-origin: left center;
     color: #fff;
@@ -535,7 +535,7 @@
 
   /* Team Picked Pill / Header Badge */
   #teamPickBadge {
-    position: absolute; left: 486px; top: 254px;
+    position: absolute; left: 486px; top: 179px;
     display: flex; align-items: baseline; gap: 14px;
     z-index: 2;
   }
@@ -575,7 +575,7 @@
 
   /* Empty state status tag */
   #emptyStateTag {
-    position: absolute; left: 160px; top: 170px;
+    position: absolute; left: 160px; top: 95px;
     display: none; align-items: center; gap: 10px;
     background: rgba(11,42,20,.75); border: 1.5px solid rgba(198,240,58,.5);
     border-radius: 20px; padding: 6px 18px;
@@ -752,148 +752,186 @@
   @keyframes rcSweep   { 0% { opacity: 1; transform: translate3d(-400px,0,0) skewX(-18deg); } 100% { opacity: 1; transform: translate3d(1700px,0,0) skewX(-18deg); } }
 
   /* =========================================================================
-     TEAM COMPOSITION VIEW (ptpl-background-sidebar.html canvas + squad sheet)
+     TEAM COMPOSITION VIEW (ptpl-draft-grid.html embedded dynamic layout)
      ========================================================================= */
   #teamCompositionView {
+    --logo-h: 360px;
+    --title-size: 100px;
+    --league-size: 46px;
+    --head-size: 82px;
+    --head-h: 124px;
+    --name-size: 42px;
+    --name-h: 56px;
+    --col-w: 680px;
+    --card-w: 72%;
     position: absolute;
     left: 70px;
     top: 0;
     width: 1850px;
     height: 1080px;
+    padding: 0;
+    box-sizing: border-box;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 36px 90px;
-    box-sizing: border-box;
+    text-align: center;
+    color: #fff;
+    font-family: 'Barlow Condensed', 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
+    font-weight: 700;
     overflow: hidden;
   }
   .tc-stage-wrap {
-    width: 100%;
-    max-width: 1480px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    text-align: center;
-    transform-origin: center center;
+    justify-content: center;
+    margin: auto 0;
+    width: 1850px;
+    transform-origin: 50% 50%;
   }
-  .tc-header {
+  .tc-hdr {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    margin-bottom: 34px;
+    justify-content: center;
+    gap: 44px;
+  }
+  .tc-htext {
+    text-align: left;
+  }
+  .tc-htext.solo {
+    text-align: center;
+  }
+  #tcTeamLogo {
+    height: var(--logo-h);
+    width: auto;
+    max-width: 580px;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .45));
+    animation: tcLogoFloat 6s ease-in-out infinite;
+  }
+  @keyframes tcLogoFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
   }
   #tcTeamName {
-    font-family: 'Barlow Condensed', 'Bebas Neue', Impact, sans-serif;
-    font-weight: 800;
-    font-size: 98px;
-    line-height: 0.96;
-    letter-spacing: 0.04em;
+    margin: 0;
+    font-family: 'Bebas Neue', 'Barlow Condensed', Impact, sans-serif;
+    font-weight: 400;
+    font-size: var(--title-size);
+    line-height: 1;
+    letter-spacing: 3px;
     color: #ffffff;
     text-transform: uppercase;
-    text-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-    margin: 0;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, .45);
   }
   #tcSubtitle {
-    font-family: 'Barlow Condensed', 'Bebas Neue', Impact, sans-serif;
-    font-weight: 700;
-    font-size: 40px;
-    line-height: 1.08;
-    letter-spacing: 0.06em;
+    margin: 6px 0 0;
+    font-family: 'Bebas Neue', 'Barlow Condensed', Impact, sans-serif;
+    font-weight: 400;
+    font-size: var(--league-size);
+    line-height: 1.1;
+    letter-spacing: 2px;
     color: #ffffff;
     text-transform: uppercase;
-    text-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
-    margin-top: 8px;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, .45);
   }
   #tcGrid {
+    margin-top: 20px;
     width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 170px;
-    row-gap: 36px;
-    align-items: start;
-    justify-items: center;
-  }
-  #tcGrid.cols-1 {
-    grid-template-columns: minmax(0, 520px);
-    justify-content: center;
-  }
-  #tcGrid.cols-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 72px;
-  }
-  .tc-category {
-    width: 100%;
-    max-width: 520px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .tc-pill {
-    width: 100%;
-    min-height: 76px;
-    padding: 12px 28px;
-    border-radius: 16px;
-    background: linear-gradient(180deg, #0b2c8f 0%, #071b66 100%);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: 'Barlow Condensed', 'Bebas Neue', Impact, sans-serif;
-    font-weight: 800;
-    font-size: 46px;
-    line-height: 1;
-    letter-spacing: 0.04em;
-    color: #ffffff;
-    text-transform: uppercase;
-    margin-bottom: 16px;
+    padding: 0 90px;
     box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    justify-items: center;
+    align-items: start;
+    column-gap: 170px;
+    row-gap: 56px;
   }
-  .tc-players {
+  #tcGrid.line {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 60px;
+    padding: 0;
+  }
+  #tcGrid.line .tc-cat {
+    flex: 0 0 auto;
+  }
+  .tc-cat {
+    width: var(--col-w);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 5px;
-    width: 100%;
   }
-  .tc-player {
-    font-family: 'Barlow Condensed', 'Bebas Neue', Impact, sans-serif;
-    font-weight: 700;
-    font-size: 36px;
-    line-height: 1.15;
-    letter-spacing: 0.03em;
-    color: #ffffff;
+  .tc-cat.span2 {
+    grid-column: 1 / span 2;
+  }
+  .tc-head {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: var(--head-h);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 20px;
+    background: linear-gradient(180deg, #2447c9 0%, #12279a 55%, #0a1a78 100%);
+    border: 3px solid #e3b53a;
+    border-radius: 26px;
+    color: #fff;
+    font-size: var(--head-size);
+    letter-spacing: 3px;
     text-transform: uppercase;
-    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.48);
+    line-height: 1;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, .45), inset 0 2px 0 rgba(255, 255, 255, .25);
+    text-shadow: 0 3px 6px rgba(0, 0, 0, .45);
     white-space: nowrap;
-    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .tc-player.is-empty {
-    opacity: 0.45;
-    font-size: 26px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
+  .tc-card {
+    position: relative;
+    z-index: 1;
+    margin-top: -14px;
+    width: var(--card-w);
+    box-sizing: border-box;
+    padding: 18px 0 6px;
+    background: linear-gradient(180deg, #ffffff 0%, #e9ecf5 100%);
+    border: 3px solid #d9a92e;
+    border-top: 0;
+    border-radius: 0 0 26px 26px;
+    box-shadow: 0 8px 12px rgba(0, 0, 0, .4);
+    color: #0b1a6e;
+    text-transform: uppercase;
   }
-  #tcCaptainWrap {
-    margin-top: 38px;
-    width: 100%;
-    max-width: 520px;
+  .tc-nm {
+    height: var(--name-h);
     display: flex;
-    flex-direction: column;
     align-items: center;
+    justify-content: center;
+    font-size: var(--name-size);
+    letter-spacing: 2px;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 3px 14px 0;
+    box-sizing: border-box;
   }
-  #tcCaptainWrap.is-hidden {
-    display: none !important;
+  .tc-nm + .tc-nm {
+    border-top: 1px solid rgba(11, 26, 110, .18);
   }
-  #teamCompositionView.play .tc-header {
+  .tc-nm.empty {
+    opacity: .75;
+  }
+  #teamCompositionView.play .tc-hdr {
     animation: tcFadeUp .45s ease-out both;
   }
-  #teamCompositionView.play .tc-category {
+  #teamCompositionView.play .tc-cat {
     animation: tcFadeUp .5s ease-out .1s both;
-  }
-  #teamCompositionView.play #tcCaptainWrap {
-    animation: tcFadeUp .5s ease-out .2s both;
   }
   @keyframes tcFadeUp {
     from { opacity: 0; transform: translate3d(0, 18px, 0); }
@@ -1094,7 +1132,7 @@
 
       <!-- NICK NAME -->
       <div class="nicklbl">NICK NAME :</div>
-      <div class="bar nick" style="left:486px;top:436px;width:424px;height:96px">
+      <div class="bar nick" style="left:486px;top:361px;width:424px;height:96px">
         <i class="flow"></i>
         <span class="val" id="playerNick">
           {{ strtoupper($initialPick['player']['nickName'] ?? '—') }}
@@ -1102,7 +1140,7 @@
       </div>
 
       <!-- NAME -->
-      <div class="bar name" style="left:160px;top:580px;width:750px">
+      <div class="bar name" style="left:160px;top:505px;width:750px">
         <i class="flow"></i>
         <span class="lbl">NAME :</span>
         <span class="val" id="playerName" style="margin-left: 14px; max-width: 530px;">
@@ -1111,7 +1149,7 @@
       </div>
 
       <!-- CATEGORY -->
-      <div class="bar cat" style="left:160px;top:700px;width:750px">
+      <div class="bar cat" style="left:160px;top:623px;width:750px">
         <i class="flow"></i>
         <span class="lbl">CATEGORY :</span>
         <span class="val" id="playerCategory" style="margin-left: 14px; max-width: 440px;">
@@ -1120,26 +1158,26 @@
       </div>
 
       <!-- ROLE -->
-      <div class="bar role" style="left:160px;top:816px;width:364px;height:98px">
+      <div class="bar role" style="left:160px;top:741px;width:750px">
         <i class="flow"></i>
         <span class="lbl">ROLE :</span>
-        <span class="val" id="playerRole" style="margin-left: 10px; max-width: 215px; font-size: 50px;">
+        <span class="val" id="playerRole" style="margin-left: 14px; max-width: 540px;">
           {{ strtoupper($initialPick['player']['role'] ?? '—') }}
         </span>
       </div>
 
       <!-- CITY -->
-      <div class="bar city" style="left:544px;top:816px;width:366px;height:98px">
+      <div class="bar city" style="left:160px;top:859px;width:750px">
         <i class="flow"></i>
         <span class="lbl">CITY :</span>
-        <span class="val" id="playerCity" style="margin-left: 10px; max-width: 215px; font-size: 50px;">
+        <span class="val" id="playerCity" style="margin-left: 14px; max-width: 540px;">
           {{ strtoupper($initialPick['player']['city'] ?? '—') }}
         </span>
       </div>
 
       <!-- Flares -->
-      <div class="flare f1" style="left:318px;top:582px"></div>
-      <div class="flare f2" style="left:770px;top:674px"></div>
+      <div class="flare f1" style="left:318px;top:507px"></div>
+      <div class="flare f2" style="left:770px;top:599px"></div>
     </div>
   </div>
 
@@ -1185,22 +1223,19 @@
   </div>
 
   <!-- =======================================================================
-       5. TEAM COMPOSITION VIEW (ptpl-background-sidebar.html canvas + squad sheet)
+       5. TEAM COMPOSITION VIEW (ptpl-draft-grid.html embedded dynamic layout)
        Active when admin triggers Show Team Composition for a selected team
        ======================================================================= -->
   <div id="teamCompositionView" class="view-mode is-hidden">
     <div class="tc-stage-wrap" id="tcStageWrap">
-      <div class="tc-header">
-        <h1 id="tcTeamName">TEAM NAME</h1>
-        <div id="tcSubtitle">PTPL PLAYER DRAFT {{ now()->format('Y') }}</div>
-      </div>
-      <div id="tcGrid"></div>
-      <div id="tcCaptainWrap" class="is-hidden">
-        <div class="tc-pill">TEAM CAPTAIN</div>
-        <div class="tc-players">
-          <div class="tc-player" id="tcCaptainName"></div>
+      <div class="tc-hdr" id="tcHdr">
+        <img id="tcTeamLogo" src="" alt="Team logo" style="display: none;">
+        <div class="tc-htext solo" id="tcHtext">
+          <h1 id="tcTeamName">TEAM NAME</h1>
+          <div id="tcSubtitle">PTPL PLAYER DRAFT {{ now()->format('Y') }}</div>
         </div>
       </div>
+      <div id="tcGrid"></div>
     </div>
   </div>
 </div>
@@ -1940,19 +1975,15 @@
   }
 
   function fitTeamComposition() {
-    var tcView = $('teamCompositionView');
     var tcWrap = $('tcStageWrap');
-    if (!tcView || !tcWrap) return;
-    tcWrap.style.transform = '';
-    var availH = Math.max(400, tcView.clientHeight - 72);
-    var availW = Math.max(600, tcView.clientWidth - 180);
-    var contentH = tcWrap.scrollHeight;
-    var contentW = tcWrap.scrollWidth;
-    if (!contentH || !contentW) return;
-    var scale = Math.min(1, availH / contentH, availW / contentW);
-    if (scale < 1) {
-      tcWrap.style.transform = 'scale(' + scale.toFixed(4) + ')';
-    }
+    if (!tcWrap) return;
+    tcWrap.style.transform = 'none';
+    var m = 36;
+    var h = tcWrap.offsetHeight;
+    var w = tcWrap.scrollWidth;
+    if (!h || !w) return;
+    var s = Math.min(1, (1080 - 2 * m) / h, (1850 - 2 * m) / w);
+    tcWrap.style.transform = s < 1 ? ('scale(' + s.toFixed(4) + ')') : 'none';
   }
 
   function showTeamCompositionView(teamData) {
@@ -2005,6 +2036,28 @@
     DraftTimer.pause();
 
     var data = teamData || {};
+    var logoEl = $('tcTeamLogo');
+    var htextEl = $('tcHtext');
+    var logoUrl = data.teamLogoUrl ? data.teamLogoUrl.toString().trim() : '';
+    if (logoEl && htextEl) {
+      if (logoUrl) {
+        logoEl.onload = function () { fitTeamComposition(); };
+        logoEl.onerror = function () {
+          logoEl.style.display = 'none';
+          htextEl.className = 'tc-htext solo';
+          fitTeamComposition();
+        };
+        logoEl.src = logoUrl;
+        logoEl.alt = (data.teamName || 'Team') + ' logo';
+        logoEl.style.display = '';
+        htextEl.className = 'tc-htext';
+      } else {
+        logoEl.removeAttribute('src');
+        logoEl.style.display = 'none';
+        htextEl.className = 'tc-htext solo';
+      }
+    }
+
     var nameEl = $('tcTeamName');
     if (nameEl) {
       nameEl.textContent = (data.teamName || 'TEAM').toString().toUpperCase();
@@ -2019,55 +2072,50 @@
     if (gridEl) {
       gridEl.innerHTML = '';
       var categories = Array.isArray(data.categories) ? data.categories : [];
-      gridEl.classList.remove('cols-1', 'cols-3');
-      if (categories.length === 1) {
-        gridEl.classList.add('cols-1');
-      } else if (categories.length > 6) {
-        gridEl.classList.add('cols-3');
-      }
+      var n = categories.length;
+      var isLineLayout = n > 0 && n <= 4;
 
-      categories.forEach(function (cat) {
+      categories.forEach(function (cat, idx) {
         var block = document.createElement('div');
-        block.className = 'tc-category';
+        var isSpan2 = !isLineLayout && (n % 2 === 1 && idx === n - 1);
+        block.className = 'tc-cat' + (isSpan2 ? ' span2' : '');
 
-        var pill = document.createElement('div');
-        pill.className = 'tc-pill';
-        pill.textContent = (cat && cat.name ? cat.name : 'CATEGORY').toString().toUpperCase();
-        block.appendChild(pill);
+        var head = document.createElement('div');
+        head.className = 'tc-head';
+        head.textContent = (cat && cat.name ? cat.name : 'CATEGORY').toString().toUpperCase();
+        block.appendChild(head);
 
-        var playersList = document.createElement('div');
-        playersList.className = 'tc-players';
+        var card = document.createElement('div');
+        card.className = 'tc-card';
 
         var players = cat && Array.isArray(cat.players) ? cat.players : [];
         if (players.length === 0) {
           var emptyLine = document.createElement('div');
-          emptyLine.className = 'tc-player is-empty';
+          emptyLine.className = 'tc-nm empty';
           emptyLine.textContent = 'NO PICKS YET';
-          playersList.appendChild(emptyLine);
+          card.appendChild(emptyLine);
         } else {
           players.forEach(function (playerName) {
             var pLine = document.createElement('div');
-            pLine.className = 'tc-player';
+            pLine.className = 'tc-nm';
             pLine.textContent = (playerName || '').toString().toUpperCase();
-            playersList.appendChild(pLine);
+            card.appendChild(pLine);
           });
         }
 
-        block.appendChild(playersList);
+        block.appendChild(card);
         gridEl.appendChild(block);
       });
-    }
 
-    var captainWrap = $('tcCaptainWrap');
-    var captainNameEl = $('tcCaptainName');
-    var captainName = data.captainName ? data.captainName.toString().trim().toUpperCase() : '';
-    if (captainWrap && captainNameEl) {
-      if (captainName) {
-        captainNameEl.textContent = captainName;
-        captainWrap.classList.remove('is-hidden');
+      if (isLineLayout) {
+        var sideMargin = 150;
+        var gap = 60;
+        var colW = Math.min(680, Math.floor((1850 - 2 * sideMargin - gap * (n - 1)) / n));
+        gridEl.style.setProperty('--col-w', colW + 'px');
+        gridEl.className = 'line';
       } else {
-        captainNameEl.textContent = '';
-        captainWrap.classList.add('is-hidden');
+        gridEl.style.removeProperty('--col-w');
+        gridEl.className = '';
       }
     }
 
@@ -2080,6 +2128,9 @@
       void tcView.offsetWidth;
       tcView.classList.add('is-active', 'play');
       fitTeamComposition();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(fitTeamComposition);
+      }
     }
   }
 
@@ -2268,20 +2319,26 @@
     var roleEl = $('playerRole');
     var roleText = (p.role && p.role.trim()) ? p.role.toUpperCase() : '—';
     roleEl.textContent = roleText;
-    if (roleText.length > 14) {
-      roleEl.style.fontSize = '38px';
+    if (roleText.length > 30) {
+      roleEl.style.fontSize = '34px';
+    } else if (roleText.length > 22) {
+      roleEl.style.fontSize = '40px';
+    } else if (roleText.length > 16) {
+      roleEl.style.fontSize = '48px';
     } else {
-      roleEl.style.fontSize = '50px';
+      roleEl.style.fontSize = '60px';
     }
 
     // City
     var cityEl = $('playerCity');
     var cityText = (p.city && p.city.trim()) ? p.city.toUpperCase() : '—';
     cityEl.textContent = cityText;
-    if (cityText.length > 12) {
-      cityEl.style.fontSize = '38px';
+    if (cityText.length > 22) {
+      cityEl.style.fontSize = '40px';
+    } else if (cityText.length > 16) {
+      cityEl.style.fontSize = '48px';
     } else {
-      cityEl.style.fontSize = '50px';
+      cityEl.style.fontSize = '60px';
     }
 
     // Photo
