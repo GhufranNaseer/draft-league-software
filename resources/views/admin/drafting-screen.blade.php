@@ -755,15 +755,15 @@
      TEAM COMPOSITION VIEW (ptpl-draft-grid.html embedded dynamic layout)
      ========================================================================= */
   #teamCompositionView {
-    --logo-h: 360px;
+    --logo-h: 350px;
     --title-size: 100px;
-    --league-size: 46px;
-    --head-size: 82px;
-    --head-h: 124px;
-    --name-size: 42px;
-    --name-h: 56px;
-    --col-w: 680px;
-    --card-w: 72%;
+    --league-size: 44px;
+    --head-size: 52px;
+    --head-h: 82px;
+    --name-size: 34px;
+    --name-h: 48px;
+    --col-w: 640px;
+    --card-w: 90%;
     position: absolute;
     left: 70px;
     top: 0;
@@ -853,7 +853,7 @@
     flex-direction: row;
     justify-content: center;
     align-items: flex-start;
-    gap: 60px;
+    gap: 44px;
     padding: 0;
   }
   #tcGrid.line .tc-cat {
@@ -877,32 +877,30 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0 20px;
+    padding: 0 22px;
     background: linear-gradient(180deg, #2447c9 0%, #12279a 55%, #0a1a78 100%);
-    border: 3px solid #e3b53a;
-    border-radius: 26px;
+    border: 2.5px solid #e3b53a;
+    border-radius: 20px;
     color: #fff;
     font-size: var(--head-size);
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     line-height: 1;
     box-shadow: 0 8px 18px rgba(0, 0, 0, .45), inset 0 2px 0 rgba(255, 255, 255, .25);
     text-shadow: 0 3px 6px rgba(0, 0, 0, .45);
-    white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
   }
   .tc-card {
     position: relative;
     z-index: 1;
-    margin-top: -14px;
+    margin-top: -12px;
     width: var(--card-w);
     box-sizing: border-box;
-    padding: 18px 0 6px;
+    padding: 18px 0 8px;
     background: linear-gradient(180deg, #ffffff 0%, #e9ecf5 100%);
-    border: 3px solid #d9a92e;
+    border: 2.5px solid #d9a92e;
     border-top: 0;
-    border-radius: 0 0 26px 26px;
+    border-radius: 0 0 22px 22px;
     box-shadow: 0 8px 12px rgba(0, 0, 0, .4);
     color: #0b1a6e;
     text-transform: uppercase;
@@ -913,13 +911,15 @@
     align-items: center;
     justify-content: center;
     font-size: var(--name-size);
-    letter-spacing: 2px;
-    line-height: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding: 3px 14px 0;
+    letter-spacing: 1px;
+    line-height: 1.05;
+    padding: 3px 16px 0;
     box-sizing: border-box;
+    overflow: hidden;
+  }
+  .tc-txt {
+    display: inline-block;
+    white-space: nowrap;
   }
   .tc-nm + .tc-nm {
     border-top: 1px solid rgba(11, 26, 110, .18);
@@ -1974,10 +1974,42 @@
     tcView.style.display = 'none';
   }
 
+  function fitCardTextLine(el, baseFontSize, minFontSize) {
+    if (!el) return;
+    var span = el.querySelector('.tc-txt');
+    if (!span) return;
+    el.style.fontSize = baseFontSize + 'px';
+    el.style.letterSpacing = '';
+    var avail = Math.max(80, el.clientWidth - 28);
+    var measured = span.offsetWidth;
+    if (measured > avail) {
+      var scaled = Math.max(minFontSize, Math.floor(baseFontSize * (avail / measured)));
+      el.style.fontSize = scaled + 'px';
+      if (span.offsetWidth > avail) {
+        el.style.letterSpacing = '0.2px';
+      }
+      if (span.offsetWidth > avail) {
+        span.style.whiteSpace = 'normal';
+        span.style.lineHeight = '1.05';
+      }
+    }
+  }
+
   function fitTeamComposition() {
     var tcWrap = $('tcStageWrap');
     if (!tcWrap) return;
     tcWrap.style.transform = 'none';
+
+    var heads = tcWrap.querySelectorAll('.tc-head');
+    for (var i = 0; i < heads.length; i++) {
+      fitCardTextLine(heads[i], 52, 26);
+    }
+
+    var names = tcWrap.querySelectorAll('.tc-nm');
+    for (var j = 0; j < names.length; j++) {
+      fitCardTextLine(names[j], 34, 18);
+    }
+
     var m = 36;
     var h = tcWrap.offsetHeight;
     var w = tcWrap.scrollWidth;
@@ -2082,7 +2114,10 @@
 
         var head = document.createElement('div');
         head.className = 'tc-head';
-        head.textContent = (cat && cat.name ? cat.name : 'CATEGORY').toString().toUpperCase();
+        var headSpan = document.createElement('span');
+        headSpan.className = 'tc-txt';
+        headSpan.textContent = (cat && cat.name ? cat.name : 'CATEGORY').toString().toUpperCase();
+        head.appendChild(headSpan);
         block.appendChild(head);
 
         var card = document.createElement('div');
@@ -2092,13 +2127,19 @@
         if (players.length === 0) {
           var emptyLine = document.createElement('div');
           emptyLine.className = 'tc-nm empty';
-          emptyLine.textContent = 'NO PICKS YET';
+          var emptySpan = document.createElement('span');
+          emptySpan.className = 'tc-txt';
+          emptySpan.textContent = 'NO PICKS YET';
+          emptyLine.appendChild(emptySpan);
           card.appendChild(emptyLine);
         } else {
           players.forEach(function (playerName) {
             var pLine = document.createElement('div');
             pLine.className = 'tc-nm';
-            pLine.textContent = (playerName || '').toString().toUpperCase();
+            var pSpan = document.createElement('span');
+            pSpan.className = 'tc-txt';
+            pSpan.textContent = (playerName || '').toString().toUpperCase();
+            pLine.appendChild(pSpan);
             card.appendChild(pLine);
           });
         }
@@ -2108,9 +2149,9 @@
       });
 
       if (isLineLayout) {
-        var sideMargin = 150;
-        var gap = 60;
-        var colW = Math.min(680, Math.floor((1850 - 2 * sideMargin - gap * (n - 1)) / n));
+        var sideMargin = 90;
+        var gap = 44;
+        var colW = Math.min(640, Math.floor((1850 - 2 * sideMargin - gap * (n - 1)) / n));
         gridEl.style.setProperty('--col-w', colW + 'px');
         gridEl.className = 'line';
       } else {

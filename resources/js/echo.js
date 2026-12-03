@@ -61,13 +61,20 @@ if (key && key.trim() !== '') {
 
             pusher.connection.bind('state_change', function (states) {
                 console.log(`[Echo] WebSocket state: ${states.previous} -> ${states.current}`);
+                if (states.current === 'unavailable' || states.current === 'failed') {
+                    consecutiveFailures++;
+                    if (consecutiveFailures >= 3) {
+                        console.warn(`[Echo] WebSocket unavailable at ${host}:${currentPort}; using polling fallback.`);
+                        pusher.disconnect();
+                    }
+                }
             });
 
             pusher.connection.bind('error', function (err) {
                 consecutiveFailures++;
-                console.warn(`[Echo] WebSocket connection attempt issue (${consecutiveFailures}/10):`, err);
-                if (consecutiveFailures >= 10) {
-                    console.warn(`[Echo] WebSocket server unreachable at ${host}:${currentPort}. Run 'php artisan reverb:start' if real-time WebSockets are needed.`);
+                console.warn(`[Echo] WebSocket connection attempt issue (${consecutiveFailures}/3):`, err);
+                if (consecutiveFailures >= 3) {
+                    console.warn(`[Echo] WebSocket server unreachable at ${host}:${currentPort}; using polling fallback.`);
                     pusher.disconnect();
                 }
             });
