@@ -289,8 +289,8 @@ class TicketRequirementsTest extends TestCase
 
         // CNIC image path must NOT appear in the rendered HTML
         $response->assertDontSee('ids/cnic_card_secret.jpg');
-        // Placeholder person icon should be rendered
-        $response->assertSee('bi-person');
+        // Default profile image fallback should be rendered instead of exposing CNIC
+        $response->assertSee('images/default-player-profile.jpg');
 
         // Player 2 has a valid passport picture
         $playerWithPassport = Participant::query()->create([
