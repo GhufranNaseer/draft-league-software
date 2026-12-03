@@ -939,4 +939,63 @@ class AdminParticipantsGridTest extends TestCase
         $response->assertSee('responsive-pagination', false);
         $response->assertSee('width="14" height="14"', false);
     }
+
+    public function test_detailed_pdf_export_adds_phone_and_cnic_while_regular_pdf_stays_unchanged(): void
+    {
+        $role = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $admin->assignRole($role);
+
+        $category = Category::firstOrCreate(['name' => 'Platinum'], ['sort_order' => 1, 'quantity' => 1]);
+
+        Participant::create([
+            'first_name' => 'Imad',
+            'last_name' => 'Wasim',
+            'nick_name' => 'Imad',
+            'passport_picture' => 'passports/imad.jpg',
+            'id_picture' => 'ids/imad.jpg',
+            'skill_categories' => ['All Rounder'],
+            'city' => 'Islamabad',
+            'address' => 'F-10',
+            'mobile' => '+92 333 9876543',
+            'emergency_contact' => '+92 333 1112222',
+            'email' => 'imad.pdf@example.com',
+            'dob' => '1988-12-18',
+            'nationality' => 'Pakistan',
+            'league_type' => 'male',
+            'identity' => '61101-7654321-3',
+            'kit_size' => 'large',
+            'shirt_number' => '9',
+            'status' => 'approved',
+            'category_id' => $category->id,
+        ]);
+
+        // Index page shows both PDF and Detailed PDF buttons with active filters preserved
+        $indexResponse = $this->actingAs($admin)->get(route('admin.participants', ['league_type' => 'male']));
+        $indexResponse->assertOk();
+        $indexResponse->assertSee('Detailed PDF', false);
+        $indexResponse->assertSee(route('admin.participants.print', ['league_type' => 'male']));
+        $indexResponse->assertSee(route('admin.participants.print', ['league_type' => 'male', 'detailed' => 1]));
+
+        // Regular PDF export remains unchanged (no Phone Number / CNIC columns)
+        $regularPdfResponse = $this->actingAs($admin)->get(route('admin.participants.print'));
+        $regularPdfResponse->assertOk();
+        $regularPdfResponse->assertSee('Imad Wasim');
+        $regularPdfResponse->assertDontSee('<th>Phone Number</th>', false);
+        $regularPdfResponse->assertDontSee('<th>CNIC</th>', false);
+        $regularPdfResponse->assertDontSee('+92 333 9876543');
+        $regularPdfResponse->assertDontSee('61101-7654321-3');
+
+        // Detailed PDF export includes Phone Number and CNIC columns + everything else intact
+        $detailedPdfResponse = $this->actingAs($admin)->get(route('admin.participants.print', ['detailed' => 1]));
+        $detailedPdfResponse->assertOk();
+        $detailedPdfResponse->assertSee('Participants Detailed Print / PDF Preview');
+        $detailedPdfResponse->assertSee('Imad Wasim');
+        $detailedPdfResponse->assertSee('<th class="col-mobile">Phone Number</th>', false);
+        $detailedPdfResponse->assertSee('<th class="col-cnic">CNIC</th>', false);
+        $detailedPdfResponse->assertSee('+92 333 9876543');
+        $detailedPdfResponse->assertSee('61101-7654321-3');
+        $detailedPdfResponse->assertSee('Platinum');
+        $detailedPdfResponse->assertSee('Islamabad');
+    }
 }

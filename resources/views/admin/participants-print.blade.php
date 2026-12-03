@@ -207,6 +207,11 @@
             white-space: nowrap;
         }
 
+        .col-mobile,
+        .col-cnic {
+            white-space: nowrap;
+        }
+
         .empty-row {
             padding: 20px;
             text-align: center !important;
@@ -237,10 +242,10 @@
 <body>
     <div class="no-print">
         <div>
-            <strong>Participants Print / PDF Preview</strong> ({{ $participants->count() }} {{ $participants->count() === 1 ? 'record' : 'records' }})
+            <strong>{{ !empty($isDetailed) ? 'Participants Detailed Print / PDF Preview' : 'Participants Print / PDF Preview' }}</strong> ({{ $participants->count() }} {{ $participants->count() === 1 ? 'record' : 'records' }})
         </div>
         <div class="no-print-actions">
-            <a href="{{ route('admin.participants', request()->query()) }}" class="btn-action btn-back">Back</a>
+            <a href="{{ route('admin.participants', collect(request()->query())->except('detailed')->all()) }}" class="btn-action btn-back">Back</a>
             <button type="button" class="btn-action btn-print" onclick="window.print()">Print / Save PDF</button>
         </div>
     </div>
@@ -286,6 +291,10 @@
                 <th class="col-pid">PID</th>
                 <th>Name</th>
                 <th>Nick Name</th>
+                @if(!empty($isDetailed))
+                    <th class="col-mobile">Phone Number</th>
+                    <th class="col-cnic">CNIC</th>
+                @endif
                 <th>Skill Category</th>
                 <th>City</th>
                 <th class="col-category">Category</th>
@@ -303,13 +312,17 @@
                     <td class="col-pid">PID-{{ $formattedParticipantId }}</td>
                     <td>{{ $participant->full_name }}</td>
                     <td>{{ $participant->nick_name ?: '—' }}</td>
+                    @if(!empty($isDetailed))
+                        <td class="col-mobile">{{ $participant->mobile ?: '—' }}</td>
+                        <td class="col-cnic">{{ $participant->identity ?: '—' }}</td>
+                    @endif
                     <td>{{ $skillsText !== '' ? $skillsText : '—' }}</td>
                     <td>{{ $participant->city ?: '—' }}</td>
                     <td class="col-category">{{ $participant->category?->name ?: 'Uncategorized' }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6" class="empty-row">No participants found.</td>
+                    <td colspan="{{ !empty($isDetailed) ? 8 : 6 }}" class="empty-row">No participants found.</td>
                 </tr>
             @endforelse
         </tbody>

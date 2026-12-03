@@ -78,7 +78,7 @@
                             <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Rejected</option>
                         </select>
                     </div>
-                    <div class="col-12 col-lg-7 mb-1 d-flex flex-wrap align-items-end gap-2 filter-actions">
+                    <div class="col-12 mb-1 d-flex flex-wrap align-items-end gap-2 filter-actions">
                         <button type="submit" class="btn btn-primary flex-grow-1 filter-search-btn">
                             <i class="bi bi-search"></i> Search
                         </button>
@@ -87,6 +87,9 @@
                         </a>
                         <a href="{{ route('admin.participants.print', request()->query()) }}" target="_blank" class="btn btn-danger">
                             <i class="bi bi-file-earmark-pdf"></i> PDF
+                        </a>
+                        <a href="{{ route('admin.participants.print', array_merge(request()->query(), ['detailed' => 1])) }}" target="_blank" class="btn btn-outline-danger fw-semibold">
+                            <i class="bi bi-file-earmark-pdf"></i> Detailed PDF
                         </a>
                         <button type="button" class="btn btn-warning text-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#importParticipantsModal">
                             <i class="bi bi-file-earmark-excel"></i> Import Excel

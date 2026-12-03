@@ -134,6 +134,7 @@ class AdminController extends Controller
             'reportSubtitle' => $reportSubtitle,
             'playerStats' => $playerStats,
             'teamsWithLogos' => $teamsQuery->get(['id', 'name', 'logo']),
+            'isDetailed' => $request->boolean('detailed'),
         ]);
     }
 
