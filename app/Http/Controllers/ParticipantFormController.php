@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\FormSetting;
 use App\Models\League;
 use App\Models\Participant;
 use Illuminate\Http\Request;
@@ -32,6 +33,9 @@ class ParticipantFormController extends Controller
 
         return view('participant_form', [
             'leagues' => $leagues,
+            'formSetting' => Schema::hasTable('form_settings')
+                ? FormSetting::current()
+                : new FormSetting(['is_active' => false]),
         ]);
     }
 
@@ -40,6 +44,18 @@ class ParticipantFormController extends Controller
      */
     public function submit(Request $request)
     {
+        if (Schema::hasTable('form_settings')) {
+            $formSetting = FormSetting::current();
+
+            if ($formSetting->isRegistrationClosed()) {
+                return response()->json([
+                    'success' => false,
+                    'registration_closed' => true,
+                    'message' => $formSetting->message_description ?: 'Registration is closed.',
+                ], 403);
+            }
+        }
+
         try {
             $validated = $request->validate([
                 'first_name' => 'required|string|max:255',
