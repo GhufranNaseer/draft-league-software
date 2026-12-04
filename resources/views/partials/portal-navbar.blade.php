@@ -59,6 +59,11 @@
                             <i class="bi bi-person-gear"></i> Users
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.settings') ? 'active' : '' }}" href="{{ route('admin.settings') }}">
+                            <i class="bi bi-gear"></i> Settings
+                        </a>
+                    </li>
                 @elseif($user && $user->hasRole('participant'))
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.participants') || request()->routeIs('admin.participant.*') ? 'active' : '' }}" @if(request()->routeIs('admin.participants') || request()->routeIs('admin.participant.*')) aria-current="page" @endif href="{{ route('admin.participants') }}">

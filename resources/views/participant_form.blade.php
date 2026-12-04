@@ -40,6 +40,63 @@
             visibility: visible;
             pointer-events: auto;
         }
+        .registration-countdown {
+            position: fixed;
+            right: 18px;
+            bottom: 18px;
+            z-index: 1040;
+            width: min(360px, calc(100vw - 24px));
+            margin: 0;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #007342 0%, #9FC210 100%);
+            color: #fff;
+            text-align: center;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+        }
+        .registration-countdown .countdown-label {
+            font-size: 0.95rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            opacity: 0.9;
+        }
+        .countdown-clock {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 10px;
+        }
+        .countdown-clock span {
+            display: inline-flex;
+            flex-direction: column;
+            min-width: 64px;
+            padding: 8px 6px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.16);
+            font-size: 1.4rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        .countdown-clock small {
+            margin-top: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        .countdown-deadline {
+            margin-top: 8px;
+            font-size: 0.78rem;
+            opacity: 0.92;
+        }
+        @media (max-width: 767.98px) {
+            .registration-countdown {
+                left: 12px;
+                right: 12px;
+                bottom: 12px;
+                width: auto;
+            }
+        }
         @media (max-width: 767.98px) {
             .field-pair {
                 display: block;
@@ -71,6 +128,7 @@
             <div class="form-body">
                 <div class="alert alert-danger alert-error" id="errorAlert"></div>
 
+                @unless($formSetting->isRegistrationClosed())
                 <form id="registrationForm" method="POST" action="{{ route('form.submit') }}"
                     enctype="multipart/form-data">
                     @csrf
@@ -363,6 +421,7 @@
 
                     <button type="submit" class="btn btn-primary btn-submit">Submit Registration</button>
                 </form>
+                @endunless
 
                 <div class="alert alert-success mt-4" id="successMessage" style="display:none;">
                     <div class="success-icon"><i class="bi bi-check-circle"></i></div>
@@ -418,10 +477,102 @@
         </div>
     </div>
 
+    @if($formSetting->showsCountdown())
+        <div id="registrationCountdown" class="registration-countdown" aria-live="polite" data-remaining-seconds="{{ $formSetting->remainingSeconds() }}">
+            <div class="countdown-label">Registration closes in</div>
+            <div class="countdown-clock">
+                <span><b data-unit="days">00</b><small>Days</small></span>
+                <span><b data-unit="hours">00</b><small>Hours</small></span>
+                <span><b data-unit="minutes">00</b><small>Minutes</small></span>
+                <span><b data-unit="seconds">00</b><small>Seconds</small></span>
+            </div>
+            <div class="countdown-deadline">Closes {{ $formSetting->expires_at?->timezone('Asia/Karachi')->format('d M Y, h:i A') }} PKT</div>
+        </div>
+    @endif
+
+    @if($formSetting->is_active)
+        <div
+            id="registrationGate"
+            data-active="1"
+            data-closed="{{ $formSetting->isRegistrationClosed() ? '1' : '0' }}"
+            data-expires-at="{{ $formSetting->expires_at?->toIso8601String() }}"
+        ></div>
+        <div class="modal fade" id="registrationClosedModal" tabindex="-1" aria-labelledby="registrationClosedTitle" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header" style="background: linear-gradient(135deg, #007342 0%, #9FC210 100%); color: #fff;">
+                        <h5 class="modal-title" id="registrationClosedTitle">{{ $formSetting->message_title }}</h5>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-0" style="white-space: pre-line;">{{ $formSetting->message_description }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{{ asset('assets/js/cropper.min.js') }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            const gate = document.getElementById('registrationGate');
+
+            function closeRegistration() {
+                const countdown = document.getElementById('registrationCountdown');
+                const form = document.getElementById('registrationForm');
+                if (countdown) {
+                    countdown.remove();
+                }
+                if (form) {
+                    form.remove();
+                }
+                const modalEl = document.getElementById('registrationClosedModal');
+                if (modalEl && window.bootstrap) {
+                    window.bootstrap.Modal.getOrCreateInstance(modalEl, {
+                        backdrop: 'static',
+                        keyboard: false
+                    }).show();
+                }
+            }
+
+            if (gate && gate.dataset.closed === '1') {
+                closeRegistration();
+                return;
+            }
+
+            const countdown = document.getElementById('registrationCountdown');
+            if (countdown) {
+                let remaining = parseInt(countdown.dataset.remainingSeconds || '0', 10);
+                const units = {
+                    days: countdown.querySelector('[data-unit="days"]'),
+                    hours: countdown.querySelector('[data-unit="hours"]'),
+                    minutes: countdown.querySelector('[data-unit="minutes"]'),
+                    seconds: countdown.querySelector('[data-unit="seconds"]')
+                };
+                const pad = (value) => String(value).padStart(2, '0');
+                const render = () => {
+                    const totalSeconds = Math.max(0, remaining);
+                    if (units.days) units.days.textContent = pad(Math.floor(totalSeconds / 86400));
+                    if (units.hours) units.hours.textContent = pad(Math.floor((totalSeconds % 86400) / 3600));
+                    if (units.minutes) units.minutes.textContent = pad(Math.floor((totalSeconds % 3600) / 60));
+                    if (units.seconds) units.seconds.textContent = pad(totalSeconds % 60);
+                };
+                const tick = () => {
+                    if (remaining <= 0) {
+                        closeRegistration();
+                        return;
+                    }
+                    render();
+                    remaining -= 1;
+                    window.setTimeout(tick, 1000);
+                };
+                tick();
+            }
+
+            if (!document.getElementById('registrationForm')) {
+                return;
+            }
+
             // Crop mechanism for Passport Photo (Exact 7:9 Aspect Ratio)
             const photoArea = document.getElementById('photoArea');
             const photoInput = document.getElementById('passport_picture');
@@ -823,6 +974,10 @@
                         message: 'Invalid server response'
                     }))).then(data => {
                         spinner.classList.remove('show');
+                        if (data.registration_closed) {
+                            closeRegistration();
+                            return;
+                        }
                         if (data.success) {
                             document.getElementById('registrationForm').style.display = 'none';
                             document.getElementById('successMessage').style.display = 'block';

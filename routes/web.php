@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\FormSettingController;
 use App\Http\Controllers\ParticipantFormController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\TeamController;
@@ -90,6 +91,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::patch('/leagues/{league}/toggle-status', [TeamController::class, 'toggleLeagueStatus'])->name('leagues.toggle');
 
     // Users management
+    Route::get('/settings', [FormSettingController::class, 'edit'])->name('settings');
+    Route::put('/settings', [FormSettingController::class, 'update'])->name('settings.update');
+
     Route::get('/users', [AdminController::class, 'users'])->name('users');
     Route::post('/users', [AdminController::class, 'createUser'])->name('user.create');
     Route::patch('/users/{id}', [AdminController::class, 'editUser'])->name('user.edit');
