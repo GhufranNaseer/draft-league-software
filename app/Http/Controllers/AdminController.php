@@ -848,6 +848,7 @@ class AdminController extends Controller
     }
 
     /**
+     * test
      * Public read-only JSON endpoint for vMix Data Sources (excludes sensitive PII).
      */
     public function vmixDraftingScreen(Request $request)
