@@ -700,6 +700,7 @@ class DraftingScreenTest extends TestCase
         $this->assertSame('56', $row['shirt_number']);
         $this->assertSame('L', $row['kit_size']);
         $this->assertSame('Karachi Kings', $row['picked_by']);
+        $this->assertSame('Platinum Category: Babar Azam', $row['players_details']);
         $this->assertSame('0001', $row['player_pid']);
         $this->assertSame(1, $row['round_number']);
         $this->assertSame(1, $row['pick_number']);

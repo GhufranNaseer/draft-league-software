@@ -927,6 +927,7 @@ class AdminController extends Controller
             'remaining_seconds' => (int) ($activeRoundData['remainingSeconds'] ?? 0),
             'is_paused' => (bool) ($activeRoundData['isPaused'] ?? false),
             'screen_view' => (string) ($latestScreenAction['action'] ?? 'show_player_card'),
+            'players_details' => $this->formatTeamPlayersDetails($latestPick?->team_id ? (int) $latestPick->team_id : null),
             'updated_at' => now()->toIso8601String(),
         ];
 
@@ -998,6 +999,50 @@ class AdminController extends Controller
         }
 
         return back()->with('success', 'Screen action broadcasted.');
+    }
+
+    /**
+     * Drafted players on a team, grouped by category.
+     * Empty categories are omitted. Example: "Platinum: Ali, Raza - Silver: Ahmed".
+     */
+    private function formatTeamPlayersDetails(?int $teamId): string
+    {
+        if (! $teamId) {
+            return '';
+        }
+
+        $categories = Category::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['id', 'name']);
+
+        $playersByCategoryId = Participant::query()
+            ->where('team_id', $teamId)
+            ->orderBy('drafted_at')
+            ->orderBy('id')
+            ->get(['id', 'first_name', 'last_name', 'category_id'])
+            ->groupBy(fn (Participant $player) => (int) ($player->category_id ?? 0));
+
+        $parts = [];
+
+        foreach ($categories as $category) {
+            $names = ($playersByCategoryId->get((int) $category->id) ?? collect())
+                ->map(function (Participant $player): string {
+                    $name = trim((string) ($player->full_name ?: trim($player->first_name.' '.$player->last_name)));
+
+                    return $name;
+                })
+                ->filter()
+                ->values();
+
+            if ($names->isEmpty()) {
+                continue;
+            }
+
+            $parts[] = trim((string) $category->name).': '.$names->implode(', ');
+        }
+
+        return implode(' - ', $parts);
     }
 
     private function formatActiveRoundData(?DraftRound $round): ?array
