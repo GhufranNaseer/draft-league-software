@@ -63,6 +63,9 @@
                     </div>
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         @if($activeRound->is_waiting_for_admin)
+                            <button class="btn btn-sm btn-success fw-bold" wire:click="grantGraceTime({{ $activeRound->id }})" wire:loading.attr="disabled" type="button" id="graceTimeBtn" title="Give this team 10 more seconds to pick a player">
+                                <i class="bi bi-plus-circle"></i> <span wire:loading.remove wire:target="grantGraceTime">+10s Grace</span><span wire:loading wire:target="grantGraceTime">Adding...</span>
+                            </button>
                             <button class="btn btn-sm btn-primary fw-bold" wire:click="showTimer({{ $activeRound->id }})" wire:loading.attr="disabled" type="button" id="showTimerBtn">
                                 <i class="bi bi-eye"></i> <span wire:loading.remove wire:target="showTimer">SHOW TIMER</span><span wire:loading wire:target="showTimer">Preparing Next Turn...</span>
                             </button>

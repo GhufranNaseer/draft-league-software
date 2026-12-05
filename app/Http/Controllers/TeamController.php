@@ -693,6 +693,35 @@ class TeamController extends Controller
     }
 
     /**
+     * Give the expired team 10 more seconds on the same pick.
+     */
+    public function grantGraceTime(DraftRound $round)
+    {
+        if ($round->status !== 'active') {
+            $message = 'Only an active draft round can receive grace time.';
+
+            return request()->expectsJson()
+                ? response()->json(['success' => false, 'message' => $message], 422)
+                : back()->with('error', $message);
+        }
+
+        if (! $round->is_waiting_for_admin) {
+            $message = 'Grace time is available after the current team\'s clock has ended.';
+
+            return request()->expectsJson()
+                ? response()->json(['success' => false, 'message' => $message], 422)
+                : back()->with('error', $message);
+        }
+
+        $updated = $this->draftService->grantGraceTime($round, 10);
+        $message = ($updated->currentTeam?->name ?? 'The current team').' has 10 seconds of grace time to make a pick.';
+
+        return request()->expectsJson()
+            ? response()->json(['success' => true, 'message' => $message])
+            : back()->with('success', $message);
+    }
+
+    /**
      * Show timer for next team after turn expiry.
      */
     public function showTimer(DraftRound $round)

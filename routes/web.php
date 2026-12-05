@@ -81,6 +81,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/draft/rounds/{round}/pause', [TeamController::class, 'pauseRound'])->name('draft.round.pause');
     Route::post('/draft/rounds/{round}/resume', [TeamController::class, 'resumeRound'])->name('draft.round.resume');
     Route::post('/draft/rounds/{round}/show-timer', [TeamController::class, 'showTimer'])->name('draft.round.show-timer');
+    Route::post('/draft/rounds/{round}/grace', [TeamController::class, 'grantGraceTime'])->name('draft.round.grace');
     Route::post('/draft/rounds/{round}/reset-timer', [TeamController::class, 'resetRoundTimer'])->name('draft.round.reset-timer');
 
     // Drafting Screen (PTPL draft card full screen)
