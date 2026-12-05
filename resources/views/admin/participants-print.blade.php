@@ -208,7 +208,9 @@
         }
 
         .col-mobile,
-        .col-cnic {
+        .col-cnic,
+        .col-shirt-size,
+        .col-shirt-number {
             white-space: nowrap;
         }
 
@@ -298,6 +300,10 @@
                 <th>Skill Category</th>
                 <th>City</th>
                 <th class="col-category">Category</th>
+                @if(!empty($isDetailed))
+                    <th class="col-shirt-size">Shirt Size</th>
+                    <th class="col-shirt-number">Shirt Number</th>
+                @endif
             </tr>
         </thead>
         <tbody>
@@ -307,6 +313,16 @@
                     $skillsText = is_array($participant->skill_categories)
                         ? collect($participant->skill_categories)->filter()->implode(', ')
                         : trim((string) ($participant->skill_categories ?? ''));
+                    $shirtSizeLabels = [
+                        'small' => 'Small',
+                        'medium' => 'Medium',
+                        'large' => 'Large',
+                        'xl' => 'XL',
+                        'xxl' => 'XXL',
+                    ];
+                    $kitSizeKey = strtolower(trim((string) ($participant->kit_size ?? '')));
+                    $shirtSize = $shirtSizeLabels[$kitSizeKey] ?? ($kitSizeKey !== '' ? ucfirst($kitSizeKey) : '—');
+                    $shirtNumber = trim((string) ($participant->shirt_number ?? ''));
                 @endphp
                 <tr>
                     <td class="col-pid">PID-{{ $formattedParticipantId }}</td>
@@ -319,10 +335,14 @@
                     <td>{{ $skillsText !== '' ? $skillsText : '—' }}</td>
                     <td>{{ $participant->city ?: '—' }}</td>
                     <td class="col-category">{{ $participant->category?->name ?: 'Uncategorized' }}</td>
+                    @if(!empty($isDetailed))
+                        <td class="col-shirt-size">{{ $shirtSize }}</td>
+                        <td class="col-shirt-number">{{ $shirtNumber !== '' ? $shirtNumber : '—' }}</td>
+                    @endif
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ !empty($isDetailed) ? 8 : 6 }}" class="empty-row">No participants found.</td>
+                    <td colspan="{{ !empty($isDetailed) ? 10 : 6 }}" class="empty-row">No participants found.</td>
                 </tr>
             @endforelse
         </tbody>

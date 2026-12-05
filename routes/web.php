@@ -51,6 +51,12 @@ Route::middleware(['auth', 'participants.access'])->prefix('admin')->name('admin
     Route::get('/export', [AdminController::class, 'exportParticipants'])->name('export');
 });
 
+// Moderator screen (Admin and Moderator-role users)
+Route::middleware(['auth', 'moderator.access'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/moderator-screen', [AdminController::class, 'moderatorScreen'])->name('moderator-screen');
+    Route::get('/moderator-screen/state', [AdminController::class, 'moderatorScreenState'])->name('moderator-screen.state');
+});
+
 // Admin routes
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');

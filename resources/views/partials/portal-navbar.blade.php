@@ -8,6 +8,9 @@
         if ($user->isAdmin()) {
             $brandHref = route('admin.dashboard');
             $brandLabel = 'Admin Panel';
+        } elseif ($user->hasRole('moderator')) {
+            $brandHref = route('admin.moderator-screen');
+            $brandLabel = 'Moderator';
         } elseif ($user->hasRole('participant')) {
             $brandHref = route('admin.participants');
             $brandLabel = 'Participants Portal';
@@ -55,6 +58,11 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.moderator-screen') ? 'active' : '' }}" href="{{ route('admin.moderator-screen') }}">
+                            <i class="bi bi-easel"></i> Moderator Screen
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.users') ? 'active' : '' }}" href="{{ route('admin.users') }}">
                             <i class="bi bi-person-gear"></i> Users
                         </a>
@@ -62,6 +70,12 @@
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.settings') ? 'active' : '' }}" href="{{ route('admin.settings') }}">
                             <i class="bi bi-gear"></i> Settings
+                        </a>
+                    </li>
+                @elseif($user && $user->hasRole('moderator'))
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.moderator-screen') ? 'active' : '' }}" @if(request()->routeIs('admin.moderator-screen')) aria-current="page" @endif href="{{ route('admin.moderator-screen') }}">
+                            <i class="bi bi-easel"></i> Moderator Screen
                         </a>
                     </li>
                 @elseif($user && $user->hasRole('participant'))
@@ -85,7 +99,7 @@
                 @endif
 
                 @if($user)
-                    @if($user->isAdmin() || ! $user->hasRole('participant') || $user->hasRole('team'))
+                    @if($user->isAdmin() || (! $user->hasRole('participant') && ! $user->hasRole('moderator')) || $user->hasRole('team'))
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('activities.index') ? 'active' : '' }}" href="{{ route('activities.index') }}">
                                 <i class="bi bi-activity"></i> Activities
