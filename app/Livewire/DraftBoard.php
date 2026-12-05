@@ -173,6 +173,42 @@ class DraftBoard extends Component
         }
     }
 
+    public function grantGraceTime(int $roundId): void
+    {
+        if (! auth()->user()?->hasRole('admin')) {
+            abort(403);
+        }
+
+        $round = DraftRound::find($roundId);
+        if (! $round) {
+            return;
+        }
+
+        $updated = app(DraftService::class)->grantGraceTime($round, 10);
+        $total = (int) $updated->turn_time_seconds;
+        $elapsed = $updated->current_turn_started_at
+            ? (int) floor(abs(Carbon::now()->diffInSeconds($updated->current_turn_started_at)))
+            : 0;
+        $remaining = max(0, $total - $elapsed);
+        $startedAt = $updated->current_turn_started_at?->toIso8601String() ?? '';
+        $startedAtMs = $updated->current_turn_started_at ? (int) $updated->current_turn_started_at->getTimestampMs() : null;
+        $serverTimeMs = (int) round(microtime(true) * 1000);
+
+        $this->dispatch('timer-sync', [
+            'remaining' => (int) $remaining,
+            'isPaused' => (bool) $updated->is_paused,
+            'isWaitingForAdmin' => (bool) $updated->is_waiting_for_admin,
+            'state' => $updated->getCurrentState(),
+            'total' => $total,
+            'turnKey' => $updated->id.'-'.$updated->current_pick_number.($startedAt ? ('@'.$startedAt) : ''),
+            'hasActiveRound' => $updated->status === 'active',
+            'forceReset' => true,
+            'turnStartedAtMs' => $startedAtMs,
+            'serverTimeMs' => $serverTimeMs,
+            'stateVersion' => $serverTimeMs,
+        ]);
+    }
+
     public function showTimer(int $roundId): void
     {
         if (! auth()->user()?->hasRole('admin')) {

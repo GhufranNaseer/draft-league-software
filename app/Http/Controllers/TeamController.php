@@ -558,7 +558,7 @@ class TeamController extends Controller
             'higher_category_ids' => 'nullable|array',
             'higher_category_ids.*' => 'integer|exists:categories,id',
             'picks_per_team' => 'nullable|integer|min:1',
-            'turn_time_seconds' => 'required|integer|in:30,60,120,150,180,240,300',
+            'turn_time_seconds' => 'required|integer|in:10,20,30,40,50,60,70,80,90',
         ]);
 
         $leagueType = $this->normalizeLeagueType((string) $validated['league_type']);
@@ -690,6 +690,35 @@ class TeamController extends Controller
             'roundId' => (int) $round->id,
             'message' => $message,
         ]));
+    }
+
+    /**
+     * Give the expired team 10 more seconds on the same pick.
+     */
+    public function grantGraceTime(DraftRound $round)
+    {
+        if ($round->status !== 'active') {
+            $message = 'Only an active draft round can receive grace time.';
+
+            return request()->expectsJson()
+                ? response()->json(['success' => false, 'message' => $message], 422)
+                : back()->with('error', $message);
+        }
+
+        if (! $round->is_waiting_for_admin) {
+            $message = 'Grace time is available after the current team\'s clock has ended.';
+
+            return request()->expectsJson()
+                ? response()->json(['success' => false, 'message' => $message], 422)
+                : back()->with('error', $message);
+        }
+
+        $updated = $this->draftService->grantGraceTime($round, 10);
+        $message = ($updated->currentTeam?->name ?? 'The current team').' has 10 seconds of grace time to make a pick.';
+
+        return request()->expectsJson()
+            ? response()->json(['success' => true, 'message' => $message])
+            : back()->with('success', $message);
     }
 
     /**

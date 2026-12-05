@@ -625,6 +625,52 @@ class DraftService
     }
 
     /**
+     * Give the team whose turn just expired a short extra window on the same pick.
+     * The configured turn length stays unchanged for later picks.
+     */
+    public function grantGraceTime(DraftRound $round, int $seconds = 10): DraftRound
+    {
+        $seconds = max(1, $seconds);
+        $broadcastMessage = null;
+        $updatedRound = null;
+
+        DB::transaction(function () use ($round, $seconds, &$broadcastMessage, &$updatedRound) {
+            $lockedRound = DraftRound::query()->lockForUpdate()->findOrFail($round->id);
+
+            if ($lockedRound->status !== 'active' || ! $lockedRound->is_waiting_for_admin) {
+                $updatedRound = $lockedRound->fresh(['currentTeam']);
+
+                return;
+            }
+
+            DraftSkip::query()
+                ->where('draft_round_id', $lockedRound->id)
+                ->where('pick_number', (int) $lockedRound->current_pick_number)
+                ->delete();
+
+            $configuredSeconds = max($seconds, (int) $lockedRound->turn_time_seconds);
+            $startedAt = Carbon::now()->subSeconds($configuredSeconds - $seconds);
+
+            $lockedRound->update([
+                'is_waiting_for_admin' => false,
+                'is_paused' => false,
+                'remaining_turn_seconds' => null,
+                'current_turn_started_at' => $startedAt,
+            ]);
+
+            $updatedRound = $lockedRound->fresh(['currentTeam']);
+            $teamName = $updatedRound->currentTeam?->name ?? 'The current team';
+            $broadcastMessage = "{$teamName} received {$seconds} seconds of grace time to make a pick.";
+        });
+
+        if ($updatedRound && $broadcastMessage) {
+            $this->broadcastTurnChanged($updatedRound, $broadcastMessage);
+        }
+
+        return $updatedRound ?? $round->fresh(['currentTeam']);
+    }
+
+    /**
      * Move turn to next eligible team or complete round if none remain.
      * Records a skip and completes round or advances.
      */

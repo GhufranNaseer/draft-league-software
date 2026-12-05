@@ -439,4 +439,36 @@ class DraftSkipTurnTest extends TestCase
         $this->assertDatabaseCount('draft_skips', 1);
         $this->assertTrue($round->fresh()->is_waiting_for_admin);
     }
+
+    public function test_grace_time_gives_the_same_team_ten_more_seconds_to_pick(): void
+    {
+        [$round, $teamA, , $participant, , $admin] = $this->createDraftSetup();
+        $service = app(DraftService::class);
+        $service->tick($round);
+
+        $this->actingAs($admin);
+        Livewire::test(DraftBoard::class, ['leagueType' => 'male'])
+            ->assertSee('+10s Grace')
+            ->call('grantGraceTime', $round->id);
+
+        $fresh = $round->fresh();
+        $elapsed = (int) floor(abs(Carbon::now()->diffInSeconds($fresh->current_turn_started_at)));
+        $remaining = (int) $fresh->turn_time_seconds - $elapsed;
+
+        $this->assertFalse($fresh->is_waiting_for_admin);
+        $this->assertFalse($fresh->is_paused);
+        $this->assertSame($teamA->id, $fresh->current_team_id);
+        $this->assertSame(3, $fresh->current_pick_number);
+        $this->assertGreaterThanOrEqual(9, $remaining);
+        $this->assertLessThanOrEqual(10, $remaining);
+        $this->assertDatabaseCount('draft_skips', 0);
+
+        $result = $service->pick($fresh, $participant, $teamA->id);
+        $this->assertArrayNotHasKey('error', $result);
+        $this->assertDatabaseHas('draft_picks', [
+            'draft_round_id' => $round->id,
+            'team_id' => $teamA->id,
+            'participant_id' => $participant->id,
+        ]);
+    }
 }

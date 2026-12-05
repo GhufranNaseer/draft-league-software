@@ -313,7 +313,7 @@
             <div class="meta" id="teamMeta"></div>
           </div>
           <div class="clock">
-            <b id="clockText">--:--</b>
+            <b id="clockText">--</b>
             <div id="clockLabel">CLOCK</div>
           </div>
         </div>
@@ -394,9 +394,7 @@
 
   function formatClock(total) {
     var seconds = Math.max(0, parseInt(total, 10) || 0);
-    var mins = Math.floor(seconds / 60);
-    var secs = seconds % 60;
-    return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+    return String(seconds).padStart(2, '0');
   }
 
   function syncClock(data) {
@@ -419,7 +417,7 @@
       var elapsed = Math.floor((Date.now() + clock.serverOffset - clock.turnStartedAtMs) / 1000);
       clock.remaining = Math.max(0, clock.turnTime - elapsed);
     }
-    text('clockText', state && state.started ? formatClock(clock.remaining) : '--:--');
+    text('clockText', state && state.started ? formatClock(clock.remaining) : '--');
   }
 
   function fillList(id, rows, render) {

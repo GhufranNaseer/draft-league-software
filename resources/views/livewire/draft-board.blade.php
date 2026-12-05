@@ -63,6 +63,9 @@
                     </div>
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         @if($activeRound->is_waiting_for_admin)
+                            <button class="btn btn-sm btn-success fw-bold" wire:click="grantGraceTime({{ $activeRound->id }})" wire:loading.attr="disabled" type="button" id="graceTimeBtn" title="Give this team 10 more seconds to pick a player">
+                                <i class="bi bi-plus-circle"></i> <span wire:loading.remove wire:target="grantGraceTime">+10s Grace</span><span wire:loading wire:target="grantGraceTime">Adding...</span>
+                            </button>
                             <button class="btn btn-sm btn-primary fw-bold" wire:click="showTimer({{ $activeRound->id }})" wire:loading.attr="disabled" type="button" id="showTimerBtn">
                                 <i class="bi bi-eye"></i> <span wire:loading.remove wire:target="showTimer">SHOW TIMER</span><span wire:loading wire:target="showTimer">Preparing Next Turn...</span>
                             </button>
@@ -190,13 +193,9 @@
                         <div class="col-lg-2">
                             <label class="form-label">Turn Time</label>
                             <select name="turn_time_seconds" class="form-select" required>
-                                <option value="30">1/5 Minutes</option>
-                                <option value="60">1 Minutes</option>
-                                <option value="120">2 Minutes</option>
-                                <option value="150" selected>2.5 Minutes</option>
-                                <option value="180">3 Minutes</option>
-                                <option value="240">4 Minutes</option>
-                                <option value="300">5 Minutes</option>
+                                @foreach([10, 20, 30, 40, 50, 60, 70, 80, 90] as $seconds)
+                                    <option value="{{ $seconds }}" @selected($seconds === 60)>{{ $seconds }} Seconds</option>
+                                @endforeach
                             </select>
                         </div>
                         <div class="col-lg-1 d-flex align-items-end">
