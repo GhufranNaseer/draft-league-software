@@ -1005,4 +1005,71 @@ class AdminParticipantsGridTest extends TestCase
         $detailedPdfResponse->assertSee('Large');
         $detailedPdfResponse->assertSee('>9<', false);
     }
+
+    public function test_admin_can_sort_participants_with_column_direction_buttons(): void
+    {
+        $role = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $admin->assignRole($role);
+
+        $this->createGridParticipant('Ahmed', 'Ali', 'Alpha', 'Karachi', 'approved');
+        $this->createGridParticipant('Zara', 'Khan', 'Zulu', 'Lahore', 'pending');
+
+        $defaultResponse = $this->actingAs($admin)->get(route('admin.participants'));
+        $defaultResponse->assertOk();
+        $defaultResponse->assertSee('aria-label="Sort nickname ascending"', false);
+        $defaultResponse->assertSee('aria-label="Sort nickname descending"', false);
+        $defaultResponse->assertSee('aria-label="Sort city ascending"', false);
+        $defaultResponse->assertSee('aria-label="Sort status descending"', false);
+        $defaultResponse->assertSeeInOrder(['Ahmed Ali', 'Zara Khan']);
+
+        $nameResponse = $this->actingAs($admin)->get(route('admin.participants', [
+            'sort' => 'name',
+            'direction' => 'desc',
+        ]));
+        $nameResponse->assertOk();
+        $nameResponse->assertSeeInOrder(['Zara Khan', 'Ahmed Ali']);
+
+        $cityResponse = $this->actingAs($admin)->get(route('admin.participants', [
+            'sort' => 'city',
+            'direction' => 'asc',
+            'search' => 'Khan',
+        ]));
+        $cityResponse->assertOk();
+        $cityResponse->assertSee('Zara Khan');
+        $cityResponse->assertDontSee('Ahmed Ali');
+        $cityResponse->assertSee('sort=city', false);
+        $cityResponse->assertSee('direction=asc', false);
+
+        $invalidResponse = $this->actingAs($admin)->get(route('admin.participants', [
+            'sort' => 'email',
+            'direction' => 'desc',
+        ]));
+        $invalidResponse->assertOk();
+        $invalidResponse->assertSeeInOrder(['Ahmed Ali', 'Zara Khan']);
+    }
+
+    private function createGridParticipant(string $firstName, string $lastName, string $nickName, string $city, string $status): void
+    {
+        Participant::create([
+            'first_name' => $firstName,
+            'last_name' => $lastName,
+            'nick_name' => $nickName,
+            'passport_picture' => 'passports/test.jpg',
+            'id_picture' => 'ids/test.jpg',
+            'skill_categories' => ['All Rounder'],
+            'city' => $city,
+            'address' => 'Test Address',
+            'mobile' => '+92 300 1234567',
+            'emergency_contact' => '+92 300 7654321',
+            'email' => strtolower($firstName).'@example.com',
+            'dob' => '1994-10-15',
+            'nationality' => 'Pakistan',
+            'league_type' => 'male',
+            'identity' => '35201-1234567-1',
+            'kit_size' => 'large',
+            'shirt_number' => '56',
+            'status' => $status,
+        ]);
+    }
 }

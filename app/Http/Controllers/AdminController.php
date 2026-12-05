@@ -53,14 +53,17 @@ class AdminController extends Controller
         $query = Participant::query();
 
         $this->applyParticipantFilters($query, $request);
+        $sorting = $this->applyParticipantSort($query, $request);
 
-        $participants = $query->with(['creator', 'category'])->orderBy('id')->paginate(15)->withQueryString();
+        $participants = $query->with(['creator', 'category'])->paginate(15)->withQueryString();
 
         return view('admin.participants', [
             'participants' => $participants,
             'displayIdMap' => Participant::sequentialDisplayIdMap(),
             'leagues' => League::query()->active()->get(),
             'categories' => Category::query()->orderBy('sort_order')->orderBy('id')->get(),
+            'activeSort' => $sorting['sort'],
+            'activeDirection' => $sorting['direction'],
         ]);
     }
 
@@ -72,8 +75,9 @@ class AdminController extends Controller
         $query = Participant::query();
 
         $this->applyParticipantFilters($query, $request);
+        $this->applyParticipantSort($query, $request);
 
-        $participants = $query->with('category')->orderBy('id')->get();
+        $participants = $query->with('category')->get();
 
         $categoryCountsQuery = Participant::query();
         if ($request->filled('league_type')) {
@@ -449,6 +453,44 @@ class AdminController extends Controller
     }
 
     /**
+     * Apply a whitelisted column sort to a participants query.
+     *
+     * @return array{sort: string, direction: string}
+     */
+    private function applyParticipantSort(Builder $query, Request $request, string $fallbackColumn = 'id', string $fallbackDirection = 'asc'): array
+    {
+        $allowedColumns = ['id', 'nick_name', 'name', 'skills', 'city', 'status'];
+        $requestedSort = (string) $request->input('sort', '');
+        $requestedDirection = strtolower((string) $request->input('direction', ''));
+        $hasValidSort = in_array($requestedSort, $allowedColumns, true);
+
+        if (! $hasValidSort) {
+            $sort = $fallbackColumn;
+            $direction = $fallbackDirection;
+        } else {
+            $sort = $requestedSort;
+            $direction = in_array($requestedDirection, ['asc', 'desc'], true) ? $requestedDirection : 'asc';
+        }
+
+        if ($sort === 'name') {
+            $query->orderBy('first_name', $direction)->orderBy('last_name', $direction);
+        } elseif ($sort === 'skills') {
+            $query->orderBy('skill_categories', $direction);
+        } else {
+            $query->orderBy($sort, $direction);
+        }
+
+        if ($sort !== 'id') {
+            $query->orderBy('id');
+        }
+
+        return [
+            'sort' => $sort,
+            'direction' => $direction,
+        ];
+    }
+
+    /**
      * Export participants (CSV)
      */
     public function exportParticipants(Request $request)
@@ -456,8 +498,9 @@ class AdminController extends Controller
         $query = Participant::query();
 
         $this->applyParticipantFilters($query, $request);
+        $this->applyParticipantSort($query, $request, 'id', 'desc');
 
-        $participants = $query->orderByDesc('id')->get();
+        $participants = $query->get();
 
         $filename = 'participants_'.date('Y-m-d_H-i-s').'.csv';
 

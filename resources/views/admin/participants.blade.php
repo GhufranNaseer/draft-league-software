@@ -45,6 +45,12 @@
         <!-- Filter Section -->
         <div class="filter-section">
             <form method="GET" action="/admin/participants">
+                @if(request()->filled('sort'))
+                    <input type="hidden" name="sort" value="{{ request('sort') }}">
+                @endif
+                @if(request()->filled('direction'))
+                    <input type="hidden" name="direction" value="{{ request('direction') }}">
+                @endif
                 <div class="row">
                     <div class="col-12 col-md-12 col-lg-4 mb-3">
                         <label class="form-label">Search</label>
@@ -107,14 +113,41 @@
                     <table class="table align-middle participants-table">
                         <thead>
                             <tr>
-                                <th style="width: 100px;">ID</th>
-                                <th style="width: 90px;">Photo</th>
-                                <th>Nickname</th>
-                                <th>Name</th>
-                                <th class="col-skills">Skills</th>
-                                <th>City</th>
-                                <th style="width: 140px;">Status</th>
-                                <th style="width: 170px;">Action</th>
+                                @foreach([
+                                    ['key' => 'id', 'label' => 'ID', 'width' => '110px'],
+                                    ['key' => null, 'label' => 'Photo', 'width' => '90px'],
+                                    ['key' => 'nick_name', 'label' => 'Nickname'],
+                                    ['key' => 'name', 'label' => 'Name'],
+                                    ['key' => 'skills', 'label' => 'Skills', 'class' => 'col-skills'],
+                                    ['key' => 'city', 'label' => 'City'],
+                                    ['key' => 'status', 'label' => 'Status', 'width' => '150px'],
+                                    ['key' => null, 'label' => 'Action', 'width' => '170px'],
+                                ] as $column)
+                                    <th @class([$column['class'] ?? null]) @if(! empty($column['width'])) style="width: {{ $column['width'] }};" @endif>
+                                        @if($column['key'])
+                                            <div class="column-sort">
+                                                <span>{{ $column['label'] }}</span>
+                                                <span class="column-sort-buttons">
+                                                    @foreach(['asc' => 'ascending', 'desc' => 'descending'] as $direction => $directionLabel)
+                                                        <a
+                                                            href="{{ route('admin.participants', array_merge(request()->except(['sort', 'direction', 'page']), ['sort' => $column['key'], 'direction' => $direction])) }}"
+                                                            @class([
+                                                                'column-sort-btn',
+                                                                'is-active' => $activeSort === $column['key'] && $activeDirection === $direction,
+                                                            ])
+                                                            title="Sort {{ $column['label'] }} {{ $directionLabel }}"
+                                                            aria-label="Sort {{ strtolower($column['label']) }} {{ $directionLabel }}"
+                                                        >
+                                                            <i class="bi bi-arrow-{{ $direction === 'asc' ? 'up' : 'down' }}"></i>
+                                                        </a>
+                                                    @endforeach
+                                                </span>
+                                            </div>
+                                        @else
+                                            {{ $column['label'] }}
+                                        @endif
+                                    </th>
+                                @endforeach
                             </tr>
                         </thead>
                         <tbody>
@@ -204,6 +237,34 @@
 
                 <!-- Mobile Card View (< 768px) -->
                 <div class="d-md-none participants-mobile-cards">
+                    <div class="participant-mobile-sort">
+                        <span class="participant-mobile-sort-label">Sort</span>
+                        @foreach([
+                            'id' => 'ID',
+                            'nick_name' => 'Nickname',
+                            'name' => 'Name',
+                            'skills' => 'Skills',
+                            'city' => 'City',
+                            'status' => 'Status',
+                        ] as $sortKey => $sortLabel)
+                            <span class="mobile-sort-group">
+                                <span>{{ $sortLabel }}</span>
+                                @foreach(['asc' => 'ascending', 'desc' => 'descending'] as $direction => $directionLabel)
+                                    <a
+                                        href="{{ route('admin.participants', array_merge(request()->except(['sort', 'direction', 'page']), ['sort' => $sortKey, 'direction' => $direction])) }}"
+                                        @class([
+                                            'column-sort-btn',
+                                            'is-active' => $activeSort === $sortKey && $activeDirection === $direction,
+                                        ])
+                                        title="Sort {{ $sortLabel }} {{ $directionLabel }}"
+                                        aria-label="Sort {{ strtolower($sortLabel) }} {{ $directionLabel }}"
+                                    >
+                                        <i class="bi bi-arrow-{{ $direction === 'asc' ? 'up' : 'down' }}"></i>
+                                    </a>
+                                @endforeach
+                            </span>
+                        @endforeach
+                    </div>
                     @foreach($participants as $participant)
                         @php
                             $formattedParticipantId = $displayIdMap[$participant->id] ?? str_pad($participant->id, 4, '0', STR_PAD_LEFT);

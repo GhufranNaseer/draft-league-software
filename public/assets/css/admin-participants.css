@@ -124,6 +124,73 @@
             border: none;
         }
 
+        .column-sort {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .column-sort-buttons,
+        .mobile-sort-group {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1;
+        }
+
+        .mobile-sort-group {
+            flex-direction: row;
+            gap: 2px;
+            padding: 4px 8px;
+            border: 1px solid #e5e7eb;
+            border-radius: 999px;
+            background: #fff;
+            color: #374151;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .column-sort-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 14px;
+            color: #60a5fa;
+            border-radius: 3px;
+            text-decoration: none;
+        }
+
+        .column-sort-btn i {
+            font-size: 0.72rem;
+            line-height: 1;
+        }
+
+        .column-sort-btn:hover,
+        .column-sort-btn.is-active {
+            color: #1d4ed8;
+            background: #dbeafe;
+        }
+
+        .participant-mobile-sort {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            background: #f9fafb;
+        }
+
+        .participant-mobile-sort-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
         .table tbody tr {
             border-bottom: 1px solid #e5e7eb;
             transition: background 0.2s ease;
