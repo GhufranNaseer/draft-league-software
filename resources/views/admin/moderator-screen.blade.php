@@ -262,7 +262,14 @@
     @endforeach
   @endif
   <button type="button" class="ctrl-btn" id="fsToggleBtn">Fullscreen</button>
-  <a href="{{ route('admin.dashboard') }}" class="ctrl-btn">Admin Panel</a>
+  @if(auth()->user()?->isAdmin())
+    <a href="{{ route('admin.dashboard') }}" class="ctrl-btn">Admin Panel</a>
+  @else
+    <form method="POST" action="{{ route('logout') }}" style="margin:0;">
+      @csrf
+      <button type="submit" class="ctrl-btn">Logout</button>
+    </form>
+  @endif
 </div>
 
 <div class="stage" data-started="{{ !empty($state['started']) ? '1' : '0' }}">

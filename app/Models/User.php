@@ -75,4 +75,12 @@ class User extends Authenticatable
     {
         return $this->isAdmin() || $this->hasRole('participant');
     }
+
+    /**
+     * Check if user can open the Moderator Screen.
+     */
+    public function canViewModeratorScreen(): bool
+    {
+        return $this->isAdmin() || $this->hasRole('moderator');
+    }
 }

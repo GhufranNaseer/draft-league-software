@@ -51,6 +51,12 @@ Route::middleware(['auth', 'participants.access'])->prefix('admin')->name('admin
     Route::get('/export', [AdminController::class, 'exportParticipants'])->name('export');
 });
 
+// Moderator screen (Admin and Moderator-role users)
+Route::middleware(['auth', 'moderator.access'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/moderator-screen', [AdminController::class, 'moderatorScreen'])->name('moderator-screen');
+    Route::get('/moderator-screen/state', [AdminController::class, 'moderatorScreenState'])->name('moderator-screen.state');
+});
+
 // Admin routes
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
@@ -81,9 +87,6 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/drafting-screen', [AdminController::class, 'draftingScreen'])->name('drafting-screen');
     Route::get('/drafting-screen/latest', [AdminController::class, 'latestDraftingPick'])->name('drafting-screen.latest');
     Route::post('/drafting-screen/action', [AdminController::class, 'screenAction'])->name('drafting-screen.action');
-
-    Route::get('/moderator-screen', [AdminController::class, 'moderatorScreen'])->name('moderator-screen');
-    Route::get('/moderator-screen/state', [AdminController::class, 'moderatorScreenState'])->name('moderator-screen.state');
 
     // League setup
     Route::get('/league-setup/print', [TeamController::class, 'printLeagueSetup'])->name('league.setup.print');

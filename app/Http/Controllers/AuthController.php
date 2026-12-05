@@ -129,6 +129,10 @@ class AuthController extends Controller
             return 'admin.dashboard';
         }
 
+        if ($user->hasRole('moderator')) {
+            return 'admin.moderator-screen';
+        }
+
         if ($user->hasRole('participant')) {
             return 'admin.participants';
         }
@@ -180,6 +184,13 @@ class AuthController extends Controller
 
             if ($isParticipantPath) {
                 return $user->canManageParticipants();
+            }
+
+            $isModeratorPath = $path === '/admin/moderator-screen'
+                || Str::startsWith($path, '/admin/moderator-screen/');
+
+            if ($isModeratorPath) {
+                return $user->canViewModeratorScreen();
             }
 
             if (! $user->isAdmin()) {
