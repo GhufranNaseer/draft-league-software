@@ -86,7 +86,7 @@ class MultiLeagueBroadcastingTest extends TestCase
                 'league_type' => 'legends',
                 'category_id' => $category->id,
                 'picks_per_team' => 1,
-                'turn_time_seconds' => 120,
+                'turn_time_seconds' => 60,
             ])
             ->assertRedirect();
 
