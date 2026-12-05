@@ -46,7 +46,7 @@ class AdminController extends Controller
     }
 
     /**
-     * View all participants
+     * View all participants list
      */
     public function participants(Request $request)
     {
