@@ -24,6 +24,10 @@ class ScopeActivitiesForTeam
             abort(403, 'Unauthorized. Participants role can only access Participants Management.');
         }
 
+        if (! $user->isAdmin() && $user->hasRole('moderator') && ! $user->hasRole('team')) {
+            abort(403, 'Unauthorized. Moderator role can only access the Moderator Screen.');
+        }
+
         if ($user->isAdmin() || ! $user->hasRole('team')) {
             return $next($request);
         }

@@ -983,6 +983,8 @@ class AdminParticipantsGridTest extends TestCase
         $regularPdfResponse->assertSee('Imad Wasim');
         $regularPdfResponse->assertDontSee('<th>Phone Number</th>', false);
         $regularPdfResponse->assertDontSee('<th>CNIC</th>', false);
+        $regularPdfResponse->assertDontSee('<th class="col-shirt-size">Shirt Size</th>', false);
+        $regularPdfResponse->assertDontSee('<th class="col-shirt-number">Shirt Number</th>', false);
         $regularPdfResponse->assertDontSee('+92 333 9876543');
         $regularPdfResponse->assertDontSee('61101-7654321-3');
 
@@ -993,9 +995,14 @@ class AdminParticipantsGridTest extends TestCase
         $detailedPdfResponse->assertSee('Imad Wasim');
         $detailedPdfResponse->assertSee('<th class="col-mobile">Phone Number</th>', false);
         $detailedPdfResponse->assertSee('<th class="col-cnic">CNIC</th>', false);
+        $detailedPdfResponse->assertSee('<th class="col-shirt-size">Shirt Size</th>', false);
+        $detailedPdfResponse->assertSee('<th class="col-shirt-number">Shirt Number</th>', false);
+        $detailedPdfResponse->assertSeeInOrder(['Category', 'Shirt Size', 'Shirt Number']);
         $detailedPdfResponse->assertSee('+92 333 9876543');
         $detailedPdfResponse->assertSee('61101-7654321-3');
         $detailedPdfResponse->assertSee('Platinum');
         $detailedPdfResponse->assertSee('Islamabad');
+        $detailedPdfResponse->assertSee('Large');
+        $detailedPdfResponse->assertSee('>9<', false);
     }
 }
