@@ -90,11 +90,31 @@
             opacity: 0.92;
         }
         @media (max-width: 767.98px) {
+            body:has(#registrationCountdown) {
+                padding-bottom: 168px;
+            }
             .registration-countdown {
-                left: 12px;
-                right: 12px;
-                bottom: 12px;
+                left: 10px;
+                right: 10px;
+                bottom: 10px;
                 width: auto;
+                padding: 10px 12px;
+            }
+            .registration-countdown .countdown-label {
+                font-size: 0.78rem;
+            }
+            .countdown-clock {
+                gap: 8px;
+                margin-top: 8px;
+            }
+            .countdown-clock span {
+                min-width: 58px;
+                padding: 6px 4px;
+                font-size: 1.15rem;
+            }
+            .countdown-deadline {
+                margin-top: 6px;
+                font-size: 0.72rem;
             }
         }
         @media (max-width: 767.98px) {
