@@ -558,7 +558,7 @@ class TeamController extends Controller
             'higher_category_ids' => 'nullable|array',
             'higher_category_ids.*' => 'integer|exists:categories,id',
             'picks_per_team' => 'nullable|integer|min:1',
-            'turn_time_seconds' => 'required|integer|in:30,60,120,150,180,240,300',
+            'turn_time_seconds' => 'required|integer|in:10,20,30,40,50,60,70,80,90',
         ]);
 
         $leagueType = $this->normalizeLeagueType((string) $validated['league_type']);

@@ -537,9 +537,7 @@ function ktplDraftTimerComponent() {
 
         formatTime(sec) {
             const safe = Math.max(0, parseInt(sec, 10) || 0);
-            const m = Math.floor(safe / 60).toString().padStart(2, '0');
-            const s = (safe % 60).toString().padStart(2, '0');
-            return `${m}:${s}`;
+            return String(safe).padStart(2, '0');
         }
     };
 }

@@ -1068,7 +1068,7 @@
             ROUND {{ $activeRoundData['roundNumber'] ?? 1 }} • PICK {{ $activeRoundData['currentPickNumber'] ?? 1 }} • {{ strtoupper($activeRoundData['categoryName'] ?? 'DRAFT') }}
           </div>
         </div>
-        <div id="digits">00:00</div>
+        <div id="digits">00</div>
 
         <!-- Skipped Turn Card: Replaces countdown display at expired turn -->
         <div id="skippedTurnBox" class="skipped-turn-card" style="display: none;">
@@ -1475,11 +1475,9 @@
       }
       return remainingMs;
     }
-    function pad(n) { return n < 10 ? '0' + n : '' + n; }
     function fmt(sec) {
-      var big = Math.max(total, sec) >= 3600;
-      var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), r = sec % 60;
-      return { text: big ? (h + ':' + pad(m) + ':' + pad(r)) : (pad(Math.floor(sec / 60)) + ':' + pad(r)), big: big };
+      var text = String(Math.max(0, sec)).padStart(2, '0');
+      return { text: text, big: text.length >= 4 };
     }
     function draw(force) {
       var sec = Math.ceil(curMs() / 1000);
