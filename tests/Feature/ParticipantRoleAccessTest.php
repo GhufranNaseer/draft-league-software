@@ -79,6 +79,7 @@ class ParticipantRoleAccessTest extends TestCase
         $participantsPage->assertDontSee(route('admin.dashboard'), false);
         $participantsPage->assertDontSee(route('admin.teams'), false);
         $participantsPage->assertDontSee(route('admin.drafting-screen'), false);
+        $participantsPage->assertDontSee(route('admin.moderator-screen'), false);
         $participantsPage->assertDontSee(route('admin.users'), false);
         $participantsPage->assertDontSee(route('activities.index'), false);
     }
@@ -132,6 +133,7 @@ class ParticipantRoleAccessTest extends TestCase
         $this->actingAs($participantManager)->get(route('admin.categories'))->assertForbidden();
         $this->actingAs($participantManager)->get(route('admin.users'))->assertForbidden();
         $this->actingAs($participantManager)->get(route('admin.drafting-screen'))->assertForbidden();
+        $this->actingAs($participantManager)->get(route('admin.moderator-screen'))->assertForbidden();
         $this->actingAs($participantManager)->get(route('activities.index'))->assertForbidden();
         $this->actingAs($participantManager)->get(route('team.dashboard'))->assertForbidden();
         $this->actingAs($participantManager)->get(route('player.profile'))->assertForbidden();

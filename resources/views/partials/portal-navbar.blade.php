@@ -55,6 +55,11 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.moderator-screen') ? 'active' : '' }}" href="{{ route('admin.moderator-screen') }}">
+                            <i class="bi bi-easel"></i> Moderator Screen
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.users') ? 'active' : '' }}" href="{{ route('admin.users') }}">
                             <i class="bi bi-person-gear"></i> Users
                         </a>

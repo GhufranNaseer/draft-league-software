@@ -82,6 +82,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/drafting-screen/latest', [AdminController::class, 'latestDraftingPick'])->name('drafting-screen.latest');
     Route::post('/drafting-screen/action', [AdminController::class, 'screenAction'])->name('drafting-screen.action');
 
+    Route::get('/moderator-screen', [AdminController::class, 'moderatorScreen'])->name('moderator-screen');
+    Route::get('/moderator-screen/state', [AdminController::class, 'moderatorScreenState'])->name('moderator-screen.state');
+
     // League setup
     Route::get('/league-setup/print', [TeamController::class, 'printLeagueSetup'])->name('league.setup.print');
     Route::post('/league-setup', [TeamController::class, 'saveLeagueSetup'])->name('league.setup.save');

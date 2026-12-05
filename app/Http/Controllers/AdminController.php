@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\DraftService;
 use App\Services\ParticipantSpreadsheetService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 use Throwable;
 
@@ -848,6 +850,41 @@ class AdminController extends Controller
     }
 
     /**
+     * Live moderator board. Stays empty until a draft round is active.
+     */
+    public function moderatorScreen(Request $request): View
+    {
+        $draftService = app(DraftService::class);
+        $leagueType = $draftService->normalizeLeagueType($request->query('league'));
+
+        $availableLeagues = League::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        return view('admin.moderator-screen', [
+            'leagueType' => $leagueType,
+            'availableLeagues' => $availableLeagues,
+            'state' => $this->buildModeratorScreenState($leagueType),
+        ]);
+    }
+
+    /**
+     * Live moderator board payload for polling and websocket refresh.
+     */
+    public function moderatorScreenState(Request $request): JsonResponse
+    {
+        $draftService = app(DraftService::class);
+        $leagueType = $draftService->normalizeLeagueType($request->query('league'));
+
+        return response()->json($this->buildModeratorScreenState($leagueType), 200, [
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+        ]);
+    }
+
+    /**
      * test
      * Public read-only JSON endpoint for vMix Data Sources (excludes sensitive PII).
      */
@@ -1044,6 +1081,166 @@ class AdminController extends Controller
         }
 
         return implode(' - ', $parts);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildModeratorScreenState(string $leagueType): array
+    {
+        $draftService = app(DraftService::class);
+        $leagueVariants = $this->resolveLeagueVariants($leagueType);
+        $activeRound = $this->findActiveRoundForLeague($leagueVariants);
+
+        if ($activeRound && ! $activeRound->is_paused && ! $activeRound->is_waiting_for_admin && $draftService->isTurnExpired($activeRound)) {
+            $draftService->tick($activeRound);
+            $activeRound->refresh();
+        }
+
+        $now = now();
+        $serverTimeMs = (int) round(microtime(true) * 1000);
+        $leagueName = League::query()->where('slug', $leagueType)->value('name')
+            ?: strtoupper($leagueType);
+
+        $empty = [
+            'started' => false,
+            'leagueType' => $leagueType,
+            'leagueName' => $leagueName,
+            'serverTime' => $now->toIso8601String(),
+            'serverTimeMs' => $serverTimeMs,
+            'stateVersion' => $serverTimeMs,
+            'round' => null,
+            'currentPick' => null,
+            'onTheClock' => null,
+            'upcoming' => [],
+            'recentPicks' => [],
+            'latestSkip' => null,
+            'stats' => null,
+        ];
+
+        if (! $activeRound || $activeRound->status !== 'active') {
+            return $empty;
+        }
+
+        $activeRoundData = $this->formatActiveRoundData($activeRound);
+        $latestPick = DraftPick::query()
+            ->with(['participant.category', 'team', 'round.category'])
+            ->where('draft_round_id', $activeRound->id)
+            ->latest('id')
+            ->first();
+
+        $order = collect($activeRound->pick_order)
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0)
+            ->values();
+
+        $followingId = $draftService->findNextTeamId($activeRound);
+        $teamIds = $order
+            ->merge([$activeRound->current_team_id, $followingId])
+            ->filter(fn ($id) => (int) $id > 0)
+            ->unique()
+            ->values();
+
+        $teams = Team::query()->whereIn('id', $teamIds->all())->get()->keyBy('id');
+        $clockTeam = $activeRound->currentTeam ?: $teams->get((int) $activeRound->current_team_id);
+
+        $currentIndex = max(0, (int) $activeRound->current_pick_number - 1);
+        $upcoming = $order
+            ->slice($currentIndex + 1, 5)
+            ->values()
+            ->map(function (int $id, int $offset) use ($teams, $activeRound): array {
+                $team = $teams->get($id);
+
+                return [
+                    'pickNumber' => (int) $activeRound->current_pick_number + 1 + $offset,
+                    'teamId' => $id,
+                    'teamName' => $team?->name ?? 'Team',
+                    'teamLogoUrl' => $this->moderatorTeamLogoUrl($team),
+                ];
+            })
+            ->all();
+
+        $recentPicks = DraftPick::query()
+            ->with(['participant.category', 'team'])
+            ->where('draft_round_id', $activeRound->id)
+            ->latest('id')
+            ->limit(6)
+            ->get()
+            ->map(function (DraftPick $pick): array {
+                $player = $pick->participant;
+
+                return [
+                    'pickId' => (int) $pick->id,
+                    'pickNumber' => (int) $pick->pick_number,
+                    'teamName' => $pick->team?->name ?? '—',
+                    'playerName' => $player
+                        ? ($player->full_name ?: trim($player->first_name.' '.$player->last_name))
+                        : '—',
+                    'category' => $player?->category?->name ?? '—',
+                ];
+            })
+            ->all();
+
+        $picksCompleted = DraftPick::query()->where('draft_round_id', $activeRound->id)->count();
+        $eligibleIds = $draftService->getEligibleCategoryIds($activeRound);
+        $remainingPlayers = Participant::query()
+            ->where('status', 'approved')
+            ->whereIn('league_type', $leagueVariants)
+            ->whereNull('team_id')
+            ->when($eligibleIds !== [], fn (Builder $query) => $query->whereIn('category_id', $eligibleIds))
+            ->count();
+
+        $statusLabel = 'LIVE';
+        if ($activeRound->is_waiting_for_admin) {
+            $statusLabel = 'WAITING FOR ADMIN';
+        } elseif ($activeRound->is_paused) {
+            $statusLabel = 'PAUSED';
+        }
+
+        return [
+            'started' => true,
+            'leagueType' => $leagueType,
+            'leagueName' => $leagueName,
+            'serverTime' => $now->toIso8601String(),
+            'serverTimeMs' => $serverTimeMs,
+            'stateVersion' => $serverTimeMs,
+            'round' => $activeRoundData,
+            'currentPick' => $this->formatDraftPickData($latestPick),
+            'onTheClock' => [
+                'teamId' => $clockTeam ? (int) $clockTeam->id : null,
+                'teamName' => $clockTeam?->name ?? '—',
+                'teamLogoUrl' => $this->moderatorTeamLogoUrl($clockTeam),
+                'pickNumber' => (int) $activeRound->current_pick_number,
+                'statusLabel' => $statusLabel,
+            ],
+            'upcoming' => $upcoming,
+            'recentPicks' => $recentPicks,
+            'latestSkip' => $draftService->getLatestSkip($leagueType, $activeRound),
+            'stats' => [
+                'roundNumber' => (int) ($activeRound->round_number ?: $activeRound->id),
+                'categoryName' => $activeRound->category?->name ?? '—',
+                'currentPickNumber' => (int) $activeRound->current_pick_number,
+                'totalPicksPlanned' => (int) $activeRound->total_picks_planned,
+                'picksCompleted' => $picksCompleted,
+                'picksRemaining' => max(0, (int) $activeRound->total_picks_planned - $picksCompleted),
+                'playersRemaining' => $remainingPlayers,
+                'turnTimeSeconds' => (int) ($activeRound->turn_time_seconds ?: 60),
+                'remainingSeconds' => (int) ($activeRoundData['remainingSeconds'] ?? 0),
+                'isPaused' => (bool) $activeRound->is_paused,
+                'isWaitingForAdmin' => (bool) $activeRound->is_waiting_for_admin,
+                'isRunningTurn' => (bool) ($activeRoundData['isRunningTurn'] ?? false),
+                'statusLabel' => $statusLabel,
+            ],
+        ];
+    }
+
+    private function moderatorTeamLogoUrl(?Team $team): ?string
+    {
+        if (! $team || ! $team->logo) {
+            return null;
+        }
+
+        return asset('storage/'.ltrim((string) $team->logo, '/'));
     }
 
     private function formatActiveRoundData(?DraftRound $round): ?array
